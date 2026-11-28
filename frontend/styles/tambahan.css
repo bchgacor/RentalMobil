@@ -8,3 +8,7 @@
 
 /* Tombol yang tampil seperti tautan */
 .h-umum button.tautan, .h-admin button.tautan { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+
+/* Beranda: overflow-x hidden dari prototipe menjadikan pembungkus halaman wadah scroll sendiri,
+   di sebagian browser/touchpad scroll halaman bisa tersangkut. clip memotong lebar berlebih tanpa itu. */
+.h-umum { overflow-x: clip; }

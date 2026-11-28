@@ -38,10 +38,11 @@ Akun admin awal mengikuti seeder back-end. Saat login pertama admin wajib mengga
 |---|---|---|
 | `/katalog`, `/katalog-hasil` | cari dan daftar mobil | `GET /katalog/tipe` |
 | `/pesan/[id]` | form pesan | `GET /katalog/tipe/{id}`, `POST /pemesanan` |
-| `/masuk`, `/daftar`, `/verifikasi-email`, `/lupa-sandi`, `/reset-password` | akun pelanggan | `/auth/*` |
+| `/masuk` | satu halaman login untuk pelanggan dan admin; admin diarahkan ke panel admin | `/auth/login` |
+| `/daftar`, `/verifikasi-email`, `/lupa-sandi`, `/reset-password` | akun pelanggan | `/auth/*` |
 | `/user/riwayat`, `/user/pesanan/[id]`, `.../bayar`, `.../nota` | riwayat, detail, bayar, nota PDF, batal, ulasan | `/pemesanan/*` |
 | `/user/profil` | profil dan ganti kata sandi | `/profil` |
-| `/admin/masuk`, `/admin/ganti-sandi` | login admin | `/auth/login`, `/profil/password` |
+| `/admin/ganti-sandi` | ganti kata sandi wajib saat login pertama admin | `/profil/password` |
 | `/admin/dashboard` | ringkasan dan tugas admin | `GET /admin/dashboard` |
 | `/admin/pesanan`, `/admin/pesanan/[id]` | daftar, saring, cari, detail dan semua tindakan | `/admin/pemesanan/*` |
 | `/admin/pesanan/[id]/serah-terima` | pilih unit, foto jaminan, kondisi awal | `unit-tersedia`, `serah-terima` |

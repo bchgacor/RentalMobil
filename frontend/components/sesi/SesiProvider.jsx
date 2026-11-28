@@ -40,8 +40,7 @@ export default function SesiProvider({ children }) {
   // token ditolak API (401): kembali ke halaman login yang sesuai
   useEffect(() => {
     const saatHabis = (e) => {
-      if (e.detail?.jenis === "habis")
-        router.replace((e.detail.role === "admin" ? "/admin/masuk" : "/masuk") + "?sesi=habis");
+      if (e.detail?.jenis === "habis") router.replace("/masuk?sesi=habis");
     };
     window.addEventListener("rental-sesi", saatHabis);
     return () => window.removeEventListener("rental-sesi", saatHabis);
@@ -56,7 +55,7 @@ export default function SesiProvider({ children }) {
       // token yang sudah tidak berlaku pun tetap dianggap keluar
     }
     sesi.hapus();
-    router.replace(role === "admin" ? "/admin/masuk" : "/masuk");
+    router.replace("/masuk");
   }, [router]);
 
   const status = useMemo(

@@ -28,12 +28,12 @@ function MemeriksaSesi() {
   );
 }
 
-function PenjagaDalam({ akses, peran, children }) {
+function PenjagaDalam({ akses, children }) {
   const { akun, siap, sedangKeluar, selesaiKeluar } = useSesi();
   const router = useRouter();
   const path = usePathname();
   const next = useSearchParams().get("next");
-  const tujuan = alihkan(akses, akun, path, peran, next);
+  const tujuan = alihkan(akses, akun, path, next);
 
   useEffect(() => {
     if (akses === "tamu-saja")
@@ -49,19 +49,18 @@ function PenjagaDalam({ akses, peran, children }) {
   return children;
 }
 
-function alihkan(akses, akun, path, peran, next) {
+function alihkan(akses, akun, path, next) {
   const beranda = (a) =>
     a.role === "admin" ? (a.wajib_ganti_password ? "/admin/ganti-sandi" : "/admin/dashboard") : "/user/riwayat";
   if (akses === "user" || akses === "admin") {
     if (!akun) {
-      const masuk = akses === "admin" ? "/admin/masuk" : "/masuk";
-      return `${masuk}?next=${encodeURIComponent(path + (typeof window !== "undefined" ? window.location.search : ""))}`;
+      return `/masuk?next=${encodeURIComponent(path + (typeof window !== "undefined" ? window.location.search : ""))}`;
     }
     if (akun.role !== akses) return beranda(akun);
     if (akses === "admin" && akun.wajib_ganti_password && path !== "/admin/ganti-sandi") return "/admin/ganti-sandi";
     return null;
   }
-  if (akses === "tamu-saja" && akun && akun.role === (peran || "user")) {
+  if (akses === "tamu-saja" && akun) {
     // baru saja login dari tautan ?next=...: lanjutkan ke halaman itu
     const aman = nextAman(next, akun.role);
     return aman && !akun.wajib_ganti_password ? aman : beranda(akun);

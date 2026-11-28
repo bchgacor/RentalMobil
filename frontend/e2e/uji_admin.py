@@ -35,10 +35,9 @@ async def main():
         pg=await (await br.new_context(viewport={'width':1280,'height':900})).new_page(); errs=[]
         pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)
         # penjaga admin
-        await pg.goto(W+'/admin/dashboard'); await pg.wait_for_url('**/admin/masuk*'); cek('penjaga admin -> admin/masuk', True)
+        await pg.goto(W+'/admin/dashboard'); await pg.wait_for_url('**/masuk?next=*'); cek('penjaga admin -> halaman login', True)
+        await pg.goto(W+'/admin/masuk'); await pg.wait_for_url('**/masuk'); cek('alamat lama /admin/masuk -> /masuk', '/admin/' not in pg.url)
         # login pelanggan di form admin ditolak
-        await pg.fill('#email','budi@contoh.id'); await pg.fill('#sandi','rahasia123'); await pg.click('form button[type=submit]')
-        await pg.wait_for_selector('.alert.galat'); cek('akun pelanggan ditolak di login admin', 'admin' in (await pg.text_content('.alert.galat')).lower())
         await pg.fill('#email','admin@rental.test'); await pg.fill('#sandi','Admin12345'); await pg.click('form button[type=submit]')
         await pg.wait_for_url('**/admin/ganti-sandi'); cek('admin wajib ganti sandi', True)
         await pg.goto(W+'/admin/pesanan'); await pg.wait_for_url('**/admin/ganti-sandi'); cek('belum ganti sandi -> tetap ke ganti-sandi', True)
@@ -150,7 +149,7 @@ async def main():
         for path in ['/admin/dashboard','/admin/servis','/admin/kelola-mobil','/admin/laporan']:
             await pg.goto(W+path); await pg.wait_for_timeout(900); await pg.screenshot(path=''+FOTO+'/admin'+path.replace('/','_')+'.png', full_page=True)
         # keluar
-        await pg.click('text=Keluar'); await pg.wait_for_url('**/admin/masuk*'); cek('keluar admin', True)
+        await pg.click('text=Keluar'); await pg.wait_for_url('**/masuk'); cek('keluar admin', True)
         cek('tanpa galat konsol', not errs, errs[:5])
         await br.close()
     print(f'\n{len(ok)} lulus, {len(bad)} gagal'); [print(' -',x) for x in bad]
