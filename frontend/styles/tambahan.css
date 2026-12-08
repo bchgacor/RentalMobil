@@ -12,3 +12,16 @@
 /* Beranda: overflow-x hidden dari prototipe menjadikan pembungkus halaman wadah scroll sendiri,
    di sebagian browser/touchpad scroll halaman bisa tersangkut. clip memotong lebar berlebih tanpa itu. */
 .h-umum { overflow-x: clip; }
+
+/* Combobox (components/ui/ComboBox.jsx): pengganti datalist/select bawaan browser, dipakai FieldDomisili */
+.h-umum .kombo { position: relative; margin-bottom: 12px; }
+.h-umum .kombo input { margin: 3px 0 0; padding-right: 34px; background: #fff; text-overflow: ellipsis; }
+.h-umum .kombo input[aria-expanded="true"] { border-color: #dc6e27; }
+.h-umum .kombo-panah { position: absolute; right: 13px; top: 18px; width: 7px; height: 7px; border-right: 2px solid #6b6259; border-bottom: 2px solid #6b6259; transform: rotate(45deg); pointer-events: none; transition: transform .15s; }
+.h-umum .kombo:has(input[aria-expanded="true"]) .kombo-panah { transform: translateY(3px) rotate(-135deg); border-color: #dc6e27; }
+.h-umum .kombo-daftar { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 8px); margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #e6d3c3; border-radius: 10px; box-shadow: 0 8px 24px rgba(90, 47, 20, 0.15); }
+.h-umum .kombo-item, .h-umum .kombo-kosong { padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 1.35; color: #3a1e0f; overflow-wrap: anywhere; }
+.h-umum .kombo-item { cursor: pointer; }
+.h-umum .kombo-item:hover, .h-umum .kombo-item.aktif { background: #fbe6d3; }
+.h-umum .kombo-item.dipilih { color: #dc6e27; font-weight: 600; }
+.h-umum .kombo-kosong { color: #6b6259; }

@@ -223,7 +223,7 @@ export default function DaftarMobil() {
                       <Plat>{u.plat_nomor}</Plat>
                     </td>
                     <td>{u.tipe?.nama || "-"}</td>
-                    <td>{u.tahun}</td>
+                    <td>{u.tipe?.tahun ?? u.tahun ?? "-"}</td>
                     <td>{u.warna}</td>
                     <td>{u.transmisi === "matic" ? "Matic" : "Manual"}</td>
                     <td className="angka">

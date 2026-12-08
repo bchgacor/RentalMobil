@@ -109,6 +109,18 @@
   padding: 12px 14px 14px;
   flex: 1;
 } /* isi spesifikasi dan tarif */
+.h-katalog .mobil .tarif-baris {
+  display: inline-grid; /* inline-grid: <br /> sesudahnya tidak menambah baris kosong */
+  row-gap: 2px;
+} /* dua baris tarif lepas kunci: Manual dan Matic */
+.h-katalog .mobil .tarif-satu {
+  display: grid;
+  grid-template-columns: 4.5em auto; /* label lebar tetap, harga satu kolom */
+  align-items: baseline;
+}
+.h-katalog .mobil .tarif-harga {
+  white-space: nowrap;
+}
 .h-katalog .mobil .btn {
   padding: 8px 20px;
 }

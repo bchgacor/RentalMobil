@@ -43,7 +43,6 @@ export const sesi = {
         id: data.user.id,
         nama: data.user.nama,
         role: data.user.role,
-        wajib_ganti_password: !!data.wajib_ganti_password,
       }),
     );
     beritahu();
@@ -128,14 +127,12 @@ export async function request(method, path, opsi = {}) {
   throw err;
 }
 
-// 401 = token habis. 403 GANTI_PASSWORD_DULU = admin wajib ganti kata sandi.
+// 401 = token habis.
 function tanganiSesi(err) {
   if (err.status === 401) {
     const role = sesi.akun()?.role;
     sesi.hapus();
     beritahu("habis", { role });
-  } else if (err.status === 403 && err.code === "GANTI_PASSWORD_DULU") {
-    sesi.ubahAkun({ wajib_ganti_password: true });
   }
 }
 
@@ -180,8 +177,7 @@ export async function unduh(path, namaBerkas = "dokumen.pdf", query) {
 
 /** Alamat tujuan setelah login berhasil. */
 export function tujuanSetelahLogin(data) {
-  if (data.user.role === "admin") return data.wajib_ganti_password ? "/admin/ganti-sandi" : "/admin/dashboard";
-  return "/user/riwayat";
+  return data.user.role === "admin" ? "/admin/dashboard" : "/user/riwayat";
 }
 
 /** Alamat ?next= hanya dipakai bila masih di situs ini dan sesuai peran akun. */

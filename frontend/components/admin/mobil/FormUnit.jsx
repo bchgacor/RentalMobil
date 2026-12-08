@@ -66,7 +66,6 @@ export default function FormUnit() {
     const body = {
       id_tipe: parseInt(f.id_tipe.value, 10),
       plat_nomor: v("plat_nomor"),
-      tahun: parseInt(f.tahun.value, 10),
       warna: v("warna"),
       transmisi: f.transmisi.value,
       km_terakhir: v("km_terakhir") === null ? null : parseInt(f.km_terakhir.value, 10),
@@ -133,11 +132,6 @@ export default function FormUnit() {
               />
               <p className="hint">Contoh N 1234 AB. Plat nomor harus unik.</p>
               <GalatKolom galat={g} nama="plat_nomor" />
-            </div>
-            <div>
-              <label htmlFor="thn">Tahun</label>
-              <input id="thn" name="tahun" type="number" min="1990" max="2100" required defaultValue={u?.tahun} />
-              <GalatKolom galat={g} nama="tahun" />
             </div>
             <div>
               <label htmlFor="warna">Warna</label>

@@ -8,7 +8,7 @@ import { useSesi } from "./SesiProvider";
 /**
  * Penjaga halaman (auth guard).
  * akses="user"      hanya pelanggan yang sudah login
- * akses="admin"     hanya admin yang sudah login (dan sudah mengganti kata sandi sementara)
+ * akses="admin"     hanya admin yang sudah login
  * akses="tamu-saja" halaman masuk/daftar: yang sudah login langsung dialihkan
  */
 export default function Penjaga(props) {
@@ -50,20 +50,18 @@ function PenjagaDalam({ akses, children }) {
 }
 
 function alihkan(akses, akun, path, next) {
-  const beranda = (a) =>
-    a.role === "admin" ? (a.wajib_ganti_password ? "/admin/ganti-sandi" : "/admin/dashboard") : "/user/riwayat";
+  const beranda = (a) => (a.role === "admin" ? "/admin/dashboard" : "/user/riwayat");
   if (akses === "user" || akses === "admin") {
     if (!akun) {
       return `/masuk?next=${encodeURIComponent(path + (typeof window !== "undefined" ? window.location.search : ""))}`;
     }
     if (akun.role !== akses) return beranda(akun);
-    if (akses === "admin" && akun.wajib_ganti_password && path !== "/admin/ganti-sandi") return "/admin/ganti-sandi";
     return null;
   }
   if (akses === "tamu-saja" && akun) {
     // baru saja login dari tautan ?next=...: lanjutkan ke halaman itu
     const aman = nextAman(next, akun.role);
-    return aman && !akun.wajib_ganti_password ? aman : beranda(akun);
+    return aman || beranda(akun);
   }
   return null;
 }

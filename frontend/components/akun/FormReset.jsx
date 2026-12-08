@@ -37,9 +37,9 @@ export default function FormReset() {
           json: { email, token, password: fd.get("password"), konfirmasi: fd.get("konfirmasi") },
         });
       } catch (err) {
-        if (err.code === "TOKEN_RESET_KEDALUWARSA")
+        if (err.code === "TOKEN_KEDALUWARSA")
           err.message = "Tautan reset sudah lewat 60 menit. Minta tautan baru di halaman Lupa Kata Sandi.";
-        if (err.code === "TOKEN_RESET_TIDAK_VALID")
+        if (err.code === "TOKEN_TIDAK_VALID")
           err.message = "Tautan reset tidak valid atau sudah dipakai. Minta tautan baru di halaman Lupa Kata Sandi.";
         throw err;
       }

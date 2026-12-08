@@ -186,7 +186,7 @@ function IsiFormPesan() {
         <section aria-label="Detail mobil">
           <div className="kotak">
             <Galeri nama={tipe.nama} foto={fotoGaleri(tipe, jenis, trans)} />
-            <h2 style={{ marginBottom: "4px" }}>{tipe.nama}</h2>
+            <h2 style={{ marginBottom: "4px" }}>{tipe.tahun ? `${tipe.nama} ${tipe.tahun}` : tipe.nama}</h2>
             <p>
               {jenis === "dengan_sopir" ? (
                 tipe.tarif.dengan_sopir ? (

@@ -1,38 +1,59 @@
-import { GalatKolom, tandai } from "@/components/ui/Galat";
-import { KOTA_JATIM, PROVINSI } from "@/lib/wilayah";
+"use client";
 
-// Provinsi (pilihan) dan kabupaten/kota (isian bebas dengan saran kota di Jawa Timur).
-export default function FieldDomisili({ galat, provinsi = "", kota = "" }) {
+import { useState } from "react";
+import ComboBox from "@/components/ui/ComboBox";
+import { GalatKolom, tandai } from "@/components/ui/Galat";
+import { PROVINSI, WILAYAH } from "@/lib/wilayah";
+
+// Provinsi (pilihan) dan kabupaten/kota (isian bebas dengan saran sesuai provinsi terpilih).
+// onKota (opsional) dipanggil setiap nilai kota berubah, termasuk saat dikosongkan karena provinsi diganti.
+export default function FieldDomisili({ galat, provinsi = "", kota = "", onKota }) {
+  const [prov, setProv] = useState(provinsi);
+  const [kt, setKt] = useState(kota);
+  const saran = WILAYAH[prov] || [];
+
+  function ubahKota(nilai) {
+    setKt(nilai);
+    onKota?.(nilai);
+  }
+
+  function ubahProvinsi(baru) {
+    setProv(baru);
+    // kota yang tidak ada di daftar provinsi baru dikosongkan agar tidak salah pasangan
+    if (kt.trim() && !(WILAYAH[baru] || []).includes(kt.trim())) ubahKota("");
+  }
+
   return (
     <>
       <div className="field">
         <label htmlFor="provinsi">Provinsi domisili</label>
-        <select id="provinsi" name="provinsi" required defaultValue={provinsi} {...tandai(galat, "provinsi")}>
-          <option value="">Pilih provinsi</option>
-          {PROVINSI.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
+        <ComboBox
+          id="provinsi"
+          name="provinsi"
+          required
+          ketat
+          opsi={PROVINSI}
+          value={prov}
+          onChange={ubahProvinsi}
+          placeholder="Pilih atau ketik provinsi"
+          {...tandai(galat, "provinsi")}
+        />
         <GalatKolom galat={galat} nama="provinsi" />
       </div>
       <div className="field">
         <label htmlFor="kota">Kabupaten/kota</label>
-        <input
+        <ComboBox
           id="kota"
           name="kota"
-          type="text"
           maxLength={100}
           required
-          list="daftar-kota"
+          opsi={saran}
+          kosongTeks="Pilih provinsi dulu"
+          value={kt}
+          onChange={ubahKota}
           placeholder="Contoh: Kota Malang"
-          defaultValue={kota}
           {...tandai(galat, "kota")}
         />
-        <datalist id="daftar-kota">
-          {KOTA_JATIM.map((k) => (
-            <option key={k} value={k} />
-          ))}
-        </datalist>
         <p className="hint">
           Domisili Kota Malang, Kabupaten Malang, atau Kota Batu menentukan syarat jaminan sewa lepas kunci.
         </p>

@@ -19,7 +19,7 @@ npm run lint     # pemeriksaan kode (harus tanpa error)
 npm run build    # cek semua halaman bisa dibangun
 ```
 
-Akun admin awal mengikuti seeder back-end. Saat login pertama admin wajib mengganti kata sandi (`/admin/ganti-sandi`).
+Akun admin awal mengikuti seeder back-end. Admin bisa mengganti kata sandi kapan saja lewat halaman profil.
 
 ## Cara kerja integrasi
 
@@ -42,7 +42,6 @@ Akun admin awal mengikuti seeder back-end. Saat login pertama admin wajib mengga
 | `/daftar`, `/verifikasi-email`, `/lupa-sandi`, `/reset-password` | akun pelanggan | `/auth/*` |
 | `/user/riwayat`, `/user/pesanan/[id]`, `.../bayar`, `.../nota` | riwayat, detail, bayar, nota PDF, batal, ulasan | `/pemesanan/*` |
 | `/user/profil` | profil dan ganti kata sandi | `/profil` |
-| `/admin/ganti-sandi` | ganti kata sandi wajib saat login pertama admin | `/profil/password` |
 | `/admin/dashboard` | ringkasan dan tugas admin | `GET /admin/dashboard` |
 | `/admin/pesanan`, `/admin/pesanan/[id]` | daftar, saring, cari, detail dan semua tindakan | `/admin/pemesanan/*` |
 | `/admin/pesanan/[id]/serah-terima` | pilih unit, foto jaminan, kondisi awal | `unit-tersedia`, `serah-terima` |
@@ -74,7 +73,7 @@ Skrip memakai `.env.local` dengan `NEXT_PUBLIC_API_URL=http://localhost:8000/api
 app/                  halaman (setiap folder = satu alamat URL)
 components/
   sesi/               SesiProvider, Penjaga (auth guard)
-  akun/               form masuk, daftar, lupa/reset/ganti kata sandi
+  akun/               form masuk, daftar, lupa/reset kata sandi
   katalog/, pesan/    pencarian, kartu mobil, form pesan
   pesanan/, profil/   halaman pelanggan
   admin/              PanelAdmin, HalamanAdmin, Konfirmasi, pesanan/, mobil/, lain/ (dashboard, servis, laporan)

@@ -25,7 +25,7 @@ export default function FormMasuk() {
       // Satu halaman login untuk pelanggan dan admin: tujuan sesudah login mengikuti peran akun.
       sesi.set(d);
       const aman = nextAman(q.get("next"), d.user.role);
-      router.replace(aman && !d.wajib_ganti_password ? aman : tujuanSetelahLogin(d));
+      router.replace(aman || tujuanSetelahLogin(d));
     });
   }
 

@@ -52,7 +52,7 @@ export default function FormTipe() {
     const form = e.currentTarget;
     const form0 = form; // dikosongkan setelah tersimpan (halaman disimpan Next.js)
     const fd = new FormData();
-    for (const k of ["nama", "merk", "kursi", "bahan_bakar"]) fd.append(k, form.elements[k].value.trim());
+    for (const k of ["nama", "merk", "tahun", "kursi", "bahan_bakar"]) fd.append(k, form.elements[k].value.trim());
     for (const k of TARIF) {
       const v = parseInt(form.elements[k].value, 10);
       if (v > 0) fd.append(k, v); // kosong atau 0 = tidak ditawarkan
@@ -131,6 +131,21 @@ export default function FormTipe() {
                 defaultValue={t?.merk}
               />
               <GalatKolom galat={g} nama="merk" />
+            </div>
+            <div>
+              <label htmlFor="tahun">Tahun</label>
+              <input
+                id="tahun"
+                name="tahun"
+                type="number"
+                step="1"
+                min="1990"
+                max={new Date().getFullYear() + 1}
+                required
+                placeholder="2022"
+                defaultValue={t?.tahun}
+              />
+              <GalatKolom galat={g} nama="tahun" />
             </div>
             <div>
               <label htmlFor="kursi">Jumlah kursi</label>

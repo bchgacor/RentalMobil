@@ -39,10 +39,7 @@ async def main():
         await pg.goto(W+'/admin/masuk'); await pg.wait_for_url('**/masuk'); cek('alamat lama /admin/masuk -> /masuk', '/admin/' not in pg.url)
         # login pelanggan di form admin ditolak
         await pg.fill('#email','admin@rental.test'); await pg.fill('#sandi','Admin12345'); await pg.click('form button[type=submit]')
-        await pg.wait_for_url('**/admin/ganti-sandi'); cek('admin wajib ganti sandi', True)
-        await pg.goto(W+'/admin/pesanan'); await pg.wait_for_url('**/admin/ganti-sandi'); cek('belum ganti sandi -> tetap ke ganti-sandi', True)
-        await pg.fill('#lama','Admin12345'); await pg.fill('#baru','AdminBaru123'); await pg.fill('#baru2','AdminBaru123'); await pg.click('form button[type=submit]')
-        await pg.wait_for_url('**/admin/dashboard'); cek('ganti sandi -> dashboard', True)
+        await pg.wait_for_url('**/admin/dashboard'); cek('login admin -> dashboard', True)
         # dashboard
         await pg.wait_for_selector('text=Perlu tindakan'); await pg.wait_for_selector('.kartu.stat .angka')
         txt=await pg.text_content('main'); cek('dashboard hitungan dikonfirmasi 2', 'Dikonfirmasi2' in txt.replace(' ',''), txt[:300])

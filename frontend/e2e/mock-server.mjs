@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 const FE = process.env.FRONTEND_URL || 'http://localhost:3000';
 const PORT = 8000;
 const akun = [
-  { id: 1, nama: 'Admin', email: 'admin@rental.test', password: 'Admin12345', role: 'admin', aktif: true, verif: true, wajib: true },
+  { id: 1, nama: 'Admin', email: 'admin@rental.test', password: 'Admin12345', role: 'admin', aktif: true, verif: true },
 ];
 const tokens = new Map();   // token -> id akun
 const verif = new Map();    // token verifikasi -> id
@@ -13,13 +13,13 @@ const reset = new Map();    // token reset -> {id, exp}
 const mail = [];
 const hit = {};             // throttle sederhana
 const tipe = [
-  { id: 1, nama: 'Avanza', merk: 'Toyota', kursi: 7, bahan_bakar: 'bensin', tarif: { dengan_sopir: 750000, lepas_kunci_manual: 350000, lepas_kunci_matic: 400000 }, unit: ['manual', 'matic'] },
-  { id: 2, nama: 'Brio', merk: 'Honda', kursi: 5, bahan_bakar: 'bensin', tarif: { dengan_sopir: 650000, lepas_kunci_manual: 300000, lepas_kunci_matic: 350000 }, unit: ['matic', 'manual'] },
-  { id: 3, nama: 'Xenia', merk: 'Daihatsu', kursi: 7, bahan_bakar: 'bensin', tarif: { dengan_sopir: 700000, lepas_kunci_manual: 330000, lepas_kunci_matic: 380000 }, unit: ['manual'] },
+  { id: 1, nama: 'Avanza', tahun: 2022, merk: 'Toyota', kursi: 7, bahan_bakar: 'bensin', tarif: { dengan_sopir: 750000, lepas_kunci_manual: 350000, lepas_kunci_matic: 400000 }, unit: ['manual', 'matic'] },
+  { id: 2, nama: 'Brio', tahun: 2022, merk: 'Honda', kursi: 5, bahan_bakar: 'bensin', tarif: { dengan_sopir: 650000, lepas_kunci_manual: 300000, lepas_kunci_matic: 350000 }, unit: ['matic', 'manual'] },
+  { id: 3, nama: 'Xenia', tahun: 2022, merk: 'Daihatsu', kursi: 7, bahan_bakar: 'bensin', tarif: { dengan_sopir: 700000, lepas_kunci_manual: 330000, lepas_kunci_matic: 380000 }, unit: ['manual'] },
 ];
 const PENUH = process.env.TGL_PENUH || '';
 let nPlat = 1000;
-const UNIT = tipe.flatMap((t) => t.unit.map((tr) => ({ id: ++nPlat - 1000, id_tipe: t.id, plat_nomor: `N ${nPlat} A${String.fromCharCode(64 + t.id)}`, tahun: 2022, warna: 'Putih', transmisi: tr, km_terakhir: 10000, status: 'tersedia', detail: { status_kepemilikan: 'milik_perusahaan', no_rangka: 'RK' + nPlat, no_mesin: 'MS' + nPlat } })));
+const UNIT = tipe.flatMap((t) => t.unit.map((tr) => ({ id: ++nPlat - 1000, id_tipe: t.id, plat_nomor: `N ${nPlat} A${String.fromCharCode(64 + t.id)}`, warna: 'Putih', transmisi: tr, km_terakhir: 10000, status: 'tersedia', detail: { status_kepemilikan: 'milik_perusahaan', no_rangka: 'RK' + nPlat, no_mesin: 'MS' + nPlat } })));
 const unitTipe = (t) => UNIT.filter((u) => u.id_tipe === t.id && u.status === 'tersedia'); // tanggal semua unit habis (untuk uji)
 
 const tgl = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -72,7 +72,7 @@ http.createServer(async (req, res) => {
     if (!pw(b.password)) e.password = ['Kata sandi minimal 8 karakter dan mengandung angka.'];
     else if (b.password !== b.password_confirmation) e.password = ['Konfirmasi kata sandi tidak cocok.'];
     if (Object.keys(e).length) return v422(res, e);
-    const a = { id: akun.length + 1, nama: b.nama, email: b.email, password: b.password, role: 'user', aktif: true, verif: false, wajib: false, no_hp: b.no_hp, provinsi: b.provinsi, kota: b.kota };
+    const a = { id: akun.length + 1, nama: b.nama, email: b.email, password: b.password, role: 'user', aktif: true, verif: false, no_hp: b.no_hp, provinsi: b.provinsi, kota: b.kota };
     akun.push(a);
     const t = crypto.randomBytes(16).toString('hex'); verif.set(t, a.id);
     mail.push({ to: a.email, url: `${FE}/verifikasi-email?token=${t}` });
@@ -98,7 +98,7 @@ http.createServer(async (req, res) => {
     if (!a) return send(res, 401, { message: 'Email atau kata sandi salah', code: 'KREDENSIAL_SALAH' });
     if (a.role !== 'admin' && !a.verif) return send(res, 403, { message: 'Email belum diverifikasi', code: 'EMAIL_BELUM_TERVERIFIKASI' });
     const t = crypto.randomBytes(20).toString('hex'); tokens.set(t, a.id);
-    return send(res, 200, { data: { token: t, user: { id: a.id, nama: a.nama, role: a.role }, wajib_ganti_password: a.wajib } });
+    return send(res, 200, { data: { token: t, user: { id: a.id, nama: a.nama, role: a.role } } });
   }
   if (key === 'POST /auth/lupa-password') {
     if (!/^\S+@\S+\.\S+$/.test(b.email || '')) return v422(res, { email: ['Format email tidak valid.'] });
@@ -108,10 +108,10 @@ http.createServer(async (req, res) => {
   }
   if (key === 'POST /auth/reset-password') {
     const r = reset.get(b.token); const a = r && akun.find((x) => x.id === r.id);
-    if (!a || a.email !== b.email) return send(res, 422, { message: 'Tautan reset tidak valid', code: 'TOKEN_RESET_TIDAK_VALID' });
+    if (!a || a.email !== b.email) return send(res, 422, { message: 'Tautan reset tidak valid', code: 'TOKEN_TIDAK_VALID' });
     if (!pw(b.password)) return v422(res, { password: ['Kata sandi minimal 8 karakter dan mengandung angka.'] });
     if (b.password !== b.konfirmasi) return v422(res, { password: ['Konfirmasi kata sandi tidak cocok.'] });
-    a.password = b.password; a.wajib = false; a.verif = true; reset.delete(b.token);
+    a.password = b.password; a.verif = true; reset.delete(b.token);
     for (const [t, id] of tokens) if (id === a.id) tokens.delete(t);
     return send(res, 200, { message: 'Kata sandi berhasil direset, silakan login' });
   }
@@ -149,10 +149,9 @@ http.createServer(async (req, res) => {
     if (b.password_lama !== s.a.password) return v422(res, { password_lama: ['Kata sandi lama salah'] });
     if (!pw(b.password_baru)) return v422(res, { password_baru: ['Kata sandi minimal 8 karakter dan mengandung angka.'] });
     if (b.password_baru !== b.konfirmasi) return v422(res, { password_baru: ['Konfirmasi kata sandi tidak cocok.'] });
-    s.a.password = b.password_baru; s.a.wajib = false;
+    s.a.password = b.password_baru;
     return send(res, 200, { message: 'Kata sandi berhasil diganti' });
   }
-  if (s.a.wajib) return send(res, 403, { message: 'Ganti kata sandi dulu', code: 'GANTI_PASSWORD_DULU' });
 
   // ---------------- P1a: pesanan pelanggan ----------------
   const TAB = { berlangsung: ['menunggu_pembayaran', 'dikonfirmasi', 'berjalan', 'pengajuan_pembatalan'], riwayat: ['selesai', 'dibatalkan'] };
@@ -336,20 +335,21 @@ http.createServer(async (req, res) => {
   if (p.startsWith('/admin/tipe') || p.startsWith('/admin/unit')) {
     if (s.a.role !== 'admin') return send(res, 403, { message: 'Akses ditolak', code: 'AKSES_DITOLAK' });
     const U = UNIT, SAMPAH = globalThis.SAMPAH ??= { tipe: [], unit: [] };
-    const bentukT = (t) => ({ id: t.id, nama: t.nama, merk: t.merk, kursi: t.kursi, bahan_bakar: t.bahan_bakar, harga_sopir_per_hari: t.tarif.dengan_sopir,
+    const bentukT = (t) => ({ id: t.id, nama: t.nama, merk: t.merk, tahun: t.tahun, kursi: t.kursi, bahan_bakar: t.bahan_bakar, harga_sopir_per_hari: t.tarif.dengan_sopir,
       harga_lepas_kunci_manual: t.tarif.lepas_kunci_manual, harga_lepas_kunci_matic: t.tarif.lepas_kunci_matic, foto: t.fotoAdmin || [], jumlah_foto: (t.fotoAdmin || []).length, jumlah_unit: U.filter((u) => u.id_tipe === t.id).length });
     const disewa = (u) => (globalThis.PESANAN || []).some((o) => o.status === 'berjalan' && o.plat_set === u.plat_nomor);
-    const bentukU = (u) => ({ id: u.id, id_tipe: u.id_tipe, tipe: { id: u.id_tipe, nama: (tipe.find((t) => t.id === u.id_tipe) || {}).nama }, plat_nomor: u.plat_nomor, tahun: u.tahun, warna: u.warna,
+    const bentukU = (u) => ({ id: u.id, id_tipe: u.id_tipe, tipe: { id: u.id_tipe, nama: (tipe.find((t) => t.id === u.id_tipe) || {}).nama }, plat_nomor: u.plat_nomor, tahun: (tipe.find((t) => t.id === u.id_tipe) || {}).tahun, warna: u.warna,
       transmisi: u.transmisi, km_terakhir: u.km_terakhir, status: u.status, sedang_disewa: disewa(u), status_tampil: u.status === 'tersedia' && disewa(u) ? 'disewa' : u.status, detail: u.detail });
     const judul = (x) => String(x || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     const validT = () => {
       const e = {};
       if (!b.nama) e.nama = ['Nama wajib diisi.']; if (!b.merk) e.merk = ['Merk wajib diisi.'];
+      if (!Number.isInteger(+b.tahun) || +b.tahun < 1990 || +b.tahun > new Date().getFullYear() + 1) e.tahun = ['Tahun harus 1990 sampai tahun depan.'];
       if (!(+b.kursi >= 1)) e.kursi = ['Kursi wajib diisi.']; if (!['bensin', 'diesel', 'listrik'].includes(b.bahan_bakar)) e.bahan_bakar = ['Bahan bakar tidak valid.'];
       if (!b.harga_sopir_per_hari && !b.harga_lepas_kunci_manual && !b.harga_lepas_kunci_matic) e.harga_sopir_per_hari = ['Isi minimal satu tarif'];
       return e;
     };
-    const isiT = (t) => { t.nama = judul(b.nama); t.merk = judul(b.merk); t.kursi = +b.kursi; t.bahan_bakar = b.bahan_bakar;
+    const isiT = (t) => { t.nama = judul(b.nama); t.merk = judul(b.merk); t.tahun = +b.tahun; t.kursi = +b.kursi; t.bahan_bakar = b.bahan_bakar;
       t.tarif = { dengan_sopir: +b.harga_sopir_per_hari || null, lepas_kunci_manual: +b.harga_lepas_kunci_manual || null, lepas_kunci_matic: +b.harga_lepas_kunci_matic || null };
       const f = [].concat(b.foto || [])[0]; if (f instanceof Blob) { (t.fotoAdmin ??= []).push({ id: Date.now() % 100000, url: FE + '/img/mobil/ts-brio.png' }); } };
     if (key === 'GET /admin/tipe') return send(res, 200, { data: tipe.slice().sort((a, c) => a.nama.localeCompare(c.nama)).map(bentukT) });
@@ -387,7 +387,7 @@ http.createServer(async (req, res) => {
       const e = validU(null);
       if (e.__sampah) { const ps = `Plat nomor sama dengan unit ${e.__sampah.plat_nomor} yang ada di tempat sampah. Pulihkan unit itu, atau hapus permanen dulu lalu buat ulang.`; return send(res, 422, { message: ps, code: 'UNIT_ADA_DI_SAMPAH', errors: { plat_nomor: [ps] }, detail: { jenis: 'unit', id: e.__sampah.id, plat_nomor: e.__sampah.plat_nomor } }); }
       if (Object.keys(e).length) return v422(res, e);
-      const u = { id: Math.max(0, ...U.map((x) => x.id), ...SAMPAH.unit.map((x) => x.id)) + 1, id_tipe: +b.id_tipe, plat_nomor: b.plat_nomor, tahun: +b.tahun, warna: b.warna, transmisi: b.transmisi, km_terakhir: b.km_terakhir ?? null, status: 'tersedia', detail: b.detail };
+      const u = { id: Math.max(0, ...U.map((x) => x.id), ...SAMPAH.unit.map((x) => x.id)) + 1, id_tipe: +b.id_tipe, plat_nomor: b.plat_nomor, warna: b.warna, transmisi: b.transmisi, km_terakhir: b.km_terakhir ?? null, status: 'tersedia', detail: b.detail };
       U.push(u); return send(res, 201, { data: bentukU(u) });
     }
     let mu = /^\/admin\/unit\/(\d+)(\/status|\/pulihkan)?$/.exec(p);
@@ -398,7 +398,7 @@ http.createServer(async (req, res) => {
         .map((o) => ({ id: o.id, nomor: o.nomor, nama: (akun.find((a) => a.id === o.akun) || {}).nama, tgl_mulai: o.tgl_mulai, tgl_kembali: o.tgl_kembali }));
       const konf = url.searchParams.get('konfirmasi') === '1' || b.konfirmasi === true;
       if (req.method === 'GET' && !mu[2]) return send(res, 200, { data: bentukU(u) });
-      if (req.method === 'PUT') { const e = validU(u.id); if (Object.keys(e).length) return v422(res, e); Object.assign(u, { id_tipe: +b.id_tipe, plat_nomor: b.plat_nomor, tahun: +b.tahun, warna: b.warna, transmisi: b.transmisi, km_terakhir: b.km_terakhir ?? null, detail: b.detail }); return send(res, 200, { data: bentukU(u) }); }
+      if (req.method === 'PUT') { const e = validU(u.id); if (Object.keys(e).length) return v422(res, e); Object.assign(u, { id_tipe: +b.id_tipe, plat_nomor: b.plat_nomor, warna: b.warna, transmisi: b.transmisi, km_terakhir: b.km_terakhir ?? null, detail: b.detail }); return send(res, 200, { data: bentukU(u) }); }
       if (req.method === 'PATCH' && mu[2] === '/status') {
         if (disewa(u)) return send(res, 409, { message: 'Unit sedang disewa, status tidak bisa diubah', code: 'UNIT_SEDANG_DISEWA' });
         if (b.status === 'tidak_tersedia' && !konf && terdampak().length) return send(res, 409, { message: 'Ada pesanan dikonfirmasi yang akan kekurangan unit', code: 'PESANAN_TERDAMPAK', pesanan_terdampak: terdampak() });
@@ -426,7 +426,7 @@ http.createServer(async (req, res) => {
     const SV = globalThis.SERVIS ??= [];
     globalThis.INTERVAL ??= 5000;
     const tipeDari = (u) => tipe.find((t) => t.id === u.id_tipe);
-    const namaU = (u) => `${tipeDari(u).nama} ${u.tahun}`;
+    const namaU = (u) => `${tipeDari(u).nama} ${tipeDari(u).tahun}`;
     const statusUnit = () => UNIT.map((u) => {
       const last = SV.filter((x) => x.id_kendaraan === u.id && x.status === 'selesai').pop();
       const kmB = (last ? last.km_saat_ini : 0) + globalThis.INTERVAL;

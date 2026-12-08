@@ -138,9 +138,7 @@ function FormProfil({ awal }) {
           />
           <GalatKolom galat={galat} nama="no_hp" />
         </div>
-        <div onInput={(e) => e.target.name === "kota" && setKota(e.target.value)}>
-          <FieldDomisili galat={galat} provinsi={profil.provinsi || ""} kota={profil.kota || ""} />
-        </div>
+        <FieldDomisili galat={galat} provinsi={profil.provinsi || ""} kota={profil.kota || ""} onKota={setKota} />
         <p className="kecil abu" style={{ marginTop: "-6px" }}>
           {kota
             ? `Domisili terhitung ${malang ? "Malang Raya: jaminan lepas kunci memakai sepeda motor dan STNK." : "luar Malang Raya: jaminan lepas kunci memakai bukti booking transportasi dan hotel."}`
