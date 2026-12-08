@@ -6,11 +6,11 @@ return [
 
     // Masa berlaku token login (menit), berlaku sebagai idle timeout: setiap permintaan terautentikasi yang berhasil memperpanjang
     // expires_at (hanya bila sisa waktu tinggal separuh, lihat PerpanjangToken). Diatur lewat TOKEN_ADMIN_MENIT dan TOKEN_USER_MENIT.
-    'token_admin_menit' => (int) env('TOKEN_ADMIN_MENIT', 30),
-    'token_user_menit' => (int) env('TOKEN_USER_MENIT', 60),
+    'token_admin_menit' => (int) env('TOKEN_ADMIN_MENIT', 120),
+    'token_user_menit' => (int) env('TOKEN_USER_MENIT', 120),
 
-    // Masa berlaku tautan email (jam)
-    'verifikasi_jam' => 12,
+    // Masa berlaku tautan verifikasi email (menit). Diatur lewat VERIFIKASI_MENIT; token reset kata sandi memakai reset_menit.
+    'verifikasi_menit' => max(1, (int) env('VERIFIKASI_MENIT', 10)),
     // Akun user belum terverifikasi baru bisa ditimpa pendaftaran ulang (email sama) setelah sekian menit sejak dibuat.
     // Sebelum itu pendaftaran ulang ditolak, supaya orang lain tidak bisa memasang kata sandinya sendiri di akun yang baru dibuat.
     'daftar_ulang_tunggu_menit' => (int) env('DAFTAR_ULANG_TUNGGU_MENIT', 60),
@@ -18,9 +18,9 @@ return [
     // Masa berlaku token reset kata sandi (menit)
     'reset_menit' => 60,
 
-    // Akun admin awal (seeder). Kata sandi sementara, wajib diganti saat login pertama.
+    // Akun admin awal (seeder). Kata sandi diatur lewat ADMIN_PASSWORD; kosong memakai nilai bawaan (ditolak di production).
     'admin_email' => env('ADMIN_EMAIL', 'admin@rental.test'),
-    'admin_password' => env('ADMIN_PASSWORD') ?: 'Admin12345',
+    'admin_password' => env('ADMIN_PASSWORD') ?: 'rahasia1',
     'admin_nama' => env('ADMIN_NAMA', 'Admin Utama'),
 
     // Aturan tanggal pemesanan
