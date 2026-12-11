@@ -104,7 +104,8 @@ function KartuPesanan({ p }) {
     <div className="kartu">
       <img src={fotoKartu({ nama: p.tipe.nama, foto: p.tipe.foto || [] }, p.jenis_sewa)} alt={p.tipe.nama} />
       <div className="detail">
-        <b>{p.tipe.nama}</b> · {p.nomor} <Badge status={p.status} />
+        <b>{p.tipe.nama}</b> · {p.nomor} <Badge status={p.status} label={p.label_status_tampilan} peringatan={p.tagihan_tambahan_belum_lunas} />
+        {p.tagihan_tambahan_belum_lunas && <span className="tanda-tagihan">Ada tagihan tambahan</span>}
         <br />
         {rentang(p.tgl_mulai, tglKembali(p.tgl_mulai, p.durasi))} · {p.durasi} hari · {rupiah(p.total_biaya)}
         <Tahapan status={p.status} />

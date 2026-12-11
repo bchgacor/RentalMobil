@@ -90,7 +90,7 @@ function pesanBawaan(status) {
 
 // ---------- permintaan ----------
 /**
- * opsi: { json, form (FormData), query (objek), auth (bawaan: pakai token bila ada), alihkan401 (bawaan true) }
+ * opsi: { json, form (FormData), query (objek), auth (bawaan: pakai token bila ada), alihkan401 (bawaan true), signal (AbortSignal) }
  * Mengembalikan isi JSON lengkap ({ data, meta, ... }). Melempar ApiError bila gagal.
  */
 export async function request(method, path, opsi = {}) {
@@ -114,7 +114,7 @@ export async function request(method, path, opsi = {}) {
 
   let res;
   try {
-    res = await fetch(url, { method, headers, body });
+    res = await fetch(url, { method, headers, body, signal: opsi.signal });
   } catch {
     throw new ApiError(0);
   }
@@ -127,9 +127,9 @@ export async function request(method, path, opsi = {}) {
   throw err;
 }
 
-// 401 = token habis.
+// 401 BELUM_LOGIN = token habis/tidak valid: hapus sesi, SesiProvider mengarahkan ke login.
 function tanganiSesi(err) {
-  if (err.status === 401) {
+  if (err.status === 401 && err.code === "BELUM_LOGIN") {
     const role = sesi.akun()?.role;
     sesi.hapus();
     beritahu("habis", { role });
@@ -144,8 +144,8 @@ export const api = {
   del: (p, o) => request("DELETE", p, o),
 };
 
-/** Unduh berkas yang butuh token (mis. PDF nota), lalu simpan dengan nama berkas. */
-export async function unduh(path, namaBerkas = "dokumen.pdf", query) {
+/** Ambil berkas PDF yang butuh token sebagai Blob. */
+async function ambilPdf(path, query) {
   let url = API_URL + path;
   if (query) {
     const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ""));
@@ -164,8 +164,12 @@ export async function unduh(path, namaBerkas = "dokumen.pdf", query) {
     tanganiSesi(err);
     throw err;
   }
-  const blob = await res.blob();
-  const tautan = URL.createObjectURL(blob);
+  return res.blob();
+}
+
+/** Unduh berkas yang butuh token (mis. PDF nota), lalu simpan dengan nama berkas. */
+export async function unduh(path, namaBerkas = "dokumen.pdf", query) {
+  const tautan = URL.createObjectURL(await ambilPdf(path, query));
   const a = document.createElement("a");
   a.href = tautan;
   a.download = namaBerkas;
@@ -173,6 +177,20 @@ export async function unduh(path, namaBerkas = "dokumen.pdf", query) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(tautan), 10000);
+}
+
+/** Buka PDF di tab baru (untuk dilihat atau dicetak). Tab dibuka lebih dulu agar tidak diblokir pop-up blocker. */
+export async function bukaPdf(path, query) {
+  const tab = window.open("", "_blank");
+  try {
+    const tautan = URL.createObjectURL(await ambilPdf(path, query));
+    if (tab) tab.location.href = tautan;
+    else window.location.href = tautan;
+    setTimeout(() => URL.revokeObjectURL(tautan), 60000);
+  } catch (err) {
+    tab?.close();
+    throw err;
+  }
 }
 
 /** Alamat tujuan setelah login berhasil. */

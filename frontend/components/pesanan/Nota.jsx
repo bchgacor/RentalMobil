@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { api, unduh } from "@/lib/api";
+import { api, bukaPdf, unduh } from "@/lib/api";
 import { rupiah, tanggal } from "@/lib/format";
 import { METODE, rentang, STATUS_BAYAR } from "@/lib/status";
 import { useMuat } from "@/lib/useMuat";
@@ -42,11 +42,13 @@ export default function Nota() {
   const metode = METODE[p.metode] || p.metode || "-";
   const kolom = (lebar) => ({ gridTemplateColumns: `${lebar}px 1fr` });
 
-  async function unduhPdf() {
+  // Unduh dan Cetak memakai PDF dari back-end, jadi desainnya satu sumber.
+  async function pakaiPdf(buka) {
     setSibuk(true);
     setGalatUnduh(null);
     try {
-      await unduh(`/pemesanan/${d.id}/nota`, `nota-${d.nomor}.pdf`);
+      if (buka) await bukaPdf(`/pemesanan/${d.id}/nota`);
+      else await unduh(`/pemesanan/${d.id}/nota`, `nota-${d.nomor}.pdf`);
     } catch (err) {
       setGalatUnduh(err);
     } finally {
@@ -109,11 +111,11 @@ export default function Nota() {
           <dl className="data-baris" style={kolom(150)}>
             <dt>Metode</dt>
             <dd>{metode}</dd>
-            {p.order_id && (
+            {p.kode_pembayaran && (
               <>
                 <dt>Nomor order</dt>
                 <dd>
-                  <span className="nomor-bayar">{p.order_id}</span>
+                  <span className="nomor-bayar">{p.kode_pembayaran}</span>
                 </dd>
               </>
             )}
@@ -150,11 +152,11 @@ export default function Nota() {
           </div>
         )}
         <div className="baris aksi-nota" style={{ marginTop: "20px" }}>
-          <button className="btn" type="button" onClick={unduhPdf} disabled={sibuk}>
+          <button className="btn" type="button" onClick={() => pakaiPdf(false)} disabled={sibuk}>
             {sibuk ? "Mengunduh..." : "Unduh PDF"}
           </button>
-          <button className="btn garis" type="button" onClick={() => window.print()}>
-            Cetak
+          <button className="btn garis" type="button" onClick={() => pakaiPdf(true)} disabled={sibuk}>
+            Cetak (PDF)
           </button>
           <Link className="btn garis" href={`/user/pesanan/${d.id}`}>
             Lihat detail pesanan

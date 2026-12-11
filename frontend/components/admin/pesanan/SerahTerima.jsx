@@ -172,11 +172,6 @@ export default function SerahTerima() {
           <h2>Kondisi Awal Unit</h2>
           <div className="kolom-3">
             <div>
-              <label htmlFor="odo">Odometer awal (km)</label>
-              <input id="odo" name="odometer_awal" type="number" min="0" step="1" required={lk} />
-              <GalatKolom galat={g} nama="odometer_awal" />
-            </div>
-            <div>
               <label htmlFor="bbm">BBM awal</label>
               <select id="bbm" name="bbm_awal" required={lk}>
                 <option value="penuh">Penuh</option>

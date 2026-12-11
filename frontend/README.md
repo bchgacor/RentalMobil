@@ -52,21 +52,6 @@ Akun admin awal mengikuti seeder back-end. Admin bisa mengganti kata sandi kapan
 
 Halaman informasi (`/`, `/about`, `/faq`, `/syarat`, `/privasi`) tetap statis.
 
-## Uji end-to-end
-
-Folder `e2e/` berisi back-end tiruan (`mock-server.mjs`, meniru jawaban API Laravel) dan dua skrip Playwright (Python):
-`uji_user.py` (39 pemeriksaan alur pelanggan) dan `uji_admin.py` (53 pemeriksaan alur admin, termasuk tampilan HP 390 px).
-
-```bash
-pip install playwright && python -m playwright install chromium
-npm run build && npx next start -p 3100
-FRONTEND_URL=http://localhost:3100 node e2e/mock-server.mjs   # terminal lain; jalankan ulang sebelum tiap skrip
-python e2e/uji_user.py
-python e2e/uji_admin.py
-```
-
-Skrip memakai `.env.local` dengan `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` (alamat back-end tiruan). Tangkapan layar tersimpan di `e2e/hasil/`.
-
 ## Struktur folder
 
 ```
@@ -80,7 +65,6 @@ components/
   ui/Galat.jsx        pesan galat
 lib/                  api.js, format.js, status.js, labelAdmin.js, useMuat.js, useKirim.js, midtrans.js
 styles/               CSS dari prototipe HTML (tambahan.css untuk keperluan halaman API)
-e2e/                  uji end-to-end
 ```
 
 ### Tentang CSS

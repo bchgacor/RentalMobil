@@ -45,6 +45,7 @@ export default function FormUnit() {
     return <div className="alert galat">{galatMuat.status === 404 ? "Unit tidak ditemukan." : galatMuat.message}</div>;
   const { tipe, u } = data;
   const d = u?.detail || {};
+  const kembali = u?.id_tipe || q.get("tipe") ? `/admin/kelola-mobil/tipe/${u?.id_tipe || q.get("tipe")}#unit` : "/admin/kelola-mobil";
   const g = galat?.errors
     ? {
         ...galat,
@@ -75,7 +76,7 @@ export default function FormUnit() {
       if (id) await api.put(`/admin/unit/${id}`, { json: body });
       else await api.post("/admin/unit", { json: body });
       form0.reset();
-      router.push("/admin/kelola-mobil?ok=unit");
+      router.push(`/admin/kelola-mobil/tipe/${body.id_tipe}?ok=unit#unit`);
     });
   }
 
@@ -101,7 +102,7 @@ export default function FormUnit() {
           {u && (
             <p className="alert info kecil">
               Status sekarang: <b>{STATUS_UNIT[u.status_tampil || u.status] || u.status}</b>. Ubah status lewat tombol
-              di halaman Kelola Mobil.
+              di halaman tipenya.
             </p>
           )}
           <div className="kolom-2">
@@ -180,7 +181,7 @@ export default function FormUnit() {
           <button className="btn" type="button" onClick={bukaKonfirmasiSimpan}>
             Simpan
           </button>
-          <Link className="btn garis" href="/admin/kelola-mobil">
+          <Link className="btn garis" href={kembali}>
             Batal
           </Link>
         </div>

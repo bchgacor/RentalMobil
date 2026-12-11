@@ -30,7 +30,7 @@ export default function KontenSyarat({ base = "" }) {
           </p>
           <h2>5. Jaminan</h2>
           <p>
-            Sewa lepas kunci memerlukan jaminan butir a sampai e sesuai domisili. Jaminan ditahan sampai tagihan lunas.
+            Sewa lepas kunci memerlukan jaminan point a sampai e sesuai domisili. Jaminan ditahan sampai tagihan lunas.
           </p>
           <h2>6. Denda keterlambatan</h2>
           <p>Denda dihitung per hari sebesar harga sewa.</p>

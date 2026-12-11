@@ -33,7 +33,7 @@ export default function FormMasuk() {
     <form onSubmit={onSubmit} noValidate={false}>
       {q.get("sesi") === "habis" && (
         <div className="alert info" role="status">
-          Sesi login Anda sudah berakhir. Silakan login lagi.
+          Sesi berakhir, silakan masuk lagi.
         </div>
       )}
       {q.get("reset") === "1" && (

@@ -13,7 +13,7 @@ import Modal from "@/components/Modal";
 import Plat from "@/components/Plat";
 
 const TINGKAT = { ringan: "Ringan", sedang: "Sedang", perlu_bengkel: "Perlu bengkel" };
-const PENGINGAT = { perlu_servis: ["Perlu servis", "perlu"], segera: ["Segera", "segera"], aman: ["Aman", "aman"] };
+const PENGINGAT = { sedang_diservis: ["Sedang diservis", "segera"], perlu_servis: ["Perlu servis", "perlu"], segera: ["Segera", "segera"], aman: ["Aman", "aman"] };
 const KOMPONEN = ["Oli mesin", "Filter oli", "Filter udara", "Rem", "Ban", "Aki", "Kampas kopling"];
 const sedangServis = (s) => s === "dalam_servis" || s === "dalam_perawatan";
 const km = (n) => (n == null ? "-" : `${Number(n).toLocaleString("id-ID")} km`);
@@ -34,6 +34,7 @@ export default function Servis() {
   const [info, setInfo] = useState(null);
   const [pilih, setPilih] = useState(null); // servis yang sedang dipilih untuk selesai/batal
   const [idUnit, setIdUnit] = useState("");
+  const [tipe, setTipe] = useState("");
   const [terdampak, setTerdampak] = useState(null);
   const [lain, setLain] = useState(false);
   const catat = useKirim();
@@ -44,6 +45,7 @@ export default function Servis() {
   if (awal) return <p className="memuat">Memuat data servis...</p>;
   if (galatMuat) return <div className="alert galat">{galatMuat.message}</div>;
   const { ringkasan: rk, sedang_servis: sedang, riwayat, unit } = data;
+  const daftarTipe = [...new Map(unit.map((u) => [String(u.tipe_id), u.tipe_nama])).entries()];
   const uPilih = unit.find((u) => String(u.id_kendaraan) === idUnit);
   const uSelesai = pilih && unit.find((u) => u.id_kendaraan === pilih.id_kendaraan);
 
@@ -81,6 +83,7 @@ export default function Servis() {
       }
       f.reset();
       setIdUnit("");
+      setTipe("");
       setTerdampak(null);
       beres("Servis dicatat. Unit tidak muncul di katalog sampai servis selesai.");
     });
@@ -232,7 +235,7 @@ export default function Servis() {
                   </td>
                 </tr>
               )}
-              {unit.map((u) => {
+              {unit.filter((u) => !sedangServis(u.status_unit) && u.status !== "sedang_diservis").map((u) => {
                 const [label, jenis] = PENGINGAT[u.status] || [u.status, ""];
                 return (
                   <tr key={u.id_kendaraan}>
@@ -257,7 +260,12 @@ export default function Servis() {
                           ? `, ${Number(u.sisa_km).toLocaleString("id-ID")} km lagi`
                           : ""}
                       </span>
-                      {sedangServis(u.status_unit) && <span className="kecil abu"> (sedang diservis)</span>}
+                      {u.sedang_disewa && (
+                        <>
+                          {" "}
+                          <span className="badge disewa">Disewa, servis saat kembali</span>
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
@@ -333,6 +341,10 @@ export default function Servis() {
             </tbody>
           </table>
         </div>
+        <p className="hint">Biaya bengkel: ongkos yang dibayar perusahaan ke bengkel.</p>
+        <p className="hint">
+          Biaya ditagih ke penyewa: terisi otomatis dari taksiran kerusakan saat pengembalian.
+        </p>
       </section>
 
       <Modal id="catat-servis" label="Catat servis" kelas="lebar">
@@ -356,11 +368,32 @@ export default function Servis() {
           )}
           <div className="kolom-2">
             <div>
+              <label htmlFor="tipe-unit">Tipe mobil</label>
+              <select
+                id="tipe-unit"
+                value={tipe}
+                required
+                onChange={(e) => {
+                  setTipe(e.target.value);
+                  setIdUnit("");
+                  setTerdampak(null);
+                }}
+              >
+                <option value="">Pilih tipe</option>
+                {daftarTipe.map(([id, nama]) => (
+                  <option key={id} value={id}>
+                    {nama}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label htmlFor="unit">Unit</label>
               <select
                 id="unit"
                 name="id_kendaraan"
                 required
+                disabled={!tipe}
                 value={idUnit}
                 onChange={(e) => {
                   setIdUnit(e.target.value);
@@ -368,9 +401,9 @@ export default function Servis() {
                 }}
               >
                 <option value="">Pilih unit</option>
-                {unit.map((u) => (
+                {unit.filter((u) => String(u.tipe_id) === tipe).map((u) => (
                   <option key={u.id_kendaraan} value={u.id_kendaraan} disabled={sedangServis(u.status_unit)}>
-                    {u.plat_nomor} · {u.unit}
+                    {u.plat_nomor}
                     {sedangServis(u.status_unit) ? " (sedang diservis)" : ""}
                   </option>
                 ))}
@@ -500,6 +533,7 @@ export default function Servis() {
                 <div>
                   <label htmlFor="bk">Biaya bengkel (Rp)</label>
                   <input id="bk" name="biaya_bengkel" type="number" min="0" step="1000" required />
+                  <p className="hint">Biaya bengkel: ongkos yang dibayar perusahaan ke bengkel.</p>
                   <GalatKolom galat={selesai.galat} nama="biaya_bengkel" />
                 </div>
                 <div>

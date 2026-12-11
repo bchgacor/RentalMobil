@@ -89,7 +89,7 @@ export default function DetailPesanan() {
             {d.tipe.nama} · {ds ? "Dengan sopir" : "Lepas kunci"}
           </span>
         </div>
-        <Badge status={d.status} />
+        <Badge status={d.status} label={d.label_status_tampilan} peringatan={d.tagihan_tambahan_belum_lunas} />
       </div>
       <div className="kotak">
         <Tindakan d={d} />
@@ -157,10 +157,10 @@ export default function DetailPesanan() {
               <dd>{p?.metode ? METODE[p.metode] || p.metode : "Belum dipilih"}</dd>
               <dt>Status</dt>
               <dd>{p ? STATUS_BAYAR[p.status] || p.status : "Belum ada"}</dd>
-              {p?.order_id && (
+              {p?.kode_pembayaran && (
                 <>
                   <dt>Nomor order</dt>
-                  <dd>{p.order_id}</dd>
+                  <dd>{p.kode_pembayaran}</dd>
                 </>
               )}
             </dl>
@@ -275,10 +275,12 @@ function Tindakan({ d }) {
         Dana pembayaran sudah dikembalikan.
       </div>,
     );
-  if (d.tagihan_tambahan && d.tagihan_tambahan.status !== "lunas")
+  if (d.tagihan_tambahan_belum_lunas && d.tagihan_tambahan)
     info.push(
-      <div key="tagihan" className="alert peringatan">
-        Tagihan tambahan {rupiah(d.tagihan_tambahan.jumlah)}, hubungi admin untuk pembayaran.
+      <div key="tagihan" className="blok-tagihan" role="alert">
+        <b>Tagihan tambahan belum lunas: {rupiah(d.tagihan_tambahan.jumlah)}</b>
+        {d.tagihan_tambahan.catatan && <span>{d.tagihan_tambahan.catatan}</span>}
+        <span>Hubungi admin untuk pembayaran.</span>
       </div>,
     );
   if (a.bisa_review)

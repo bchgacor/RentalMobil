@@ -10,9 +10,9 @@ import { useKirim } from "@/lib/useKirim";
 import { useKlien } from "@/lib/useKlien";
 import { useSesi } from "@/components/sesi/SesiProvider";
 import { AlertGalat, GalatKolom, tandai } from "@/components/ui/Galat";
+import InputAlamat from "@/components/ui/InputAlamat";
 import Galeri from "./Galeri";
 
-const LABEL = { dengan_sopir: "Dengan sopir", lepas_kunci: "Lepas kunci" };
 const MALANG_RAYA = ["kota malang", "kabupaten malang", "kota batu"];
 const WA = "https://wa.me/6281234567890";
 const PESAN_409 = {
@@ -46,7 +46,7 @@ function IsiFormPesan() {
   const { akun, siap } = useSesi();
   const pelanggan = akun?.role === "user";
 
-  const [jenis, setJenis] = useState(q.get("jenis") === "lepas_kunci" ? "lepas_kunci" : "dengan_sopir");
+  const [jenis] = useState(q.get("jenis") === "lepas_kunci" ? "lepas_kunci" : "dengan_sopir");
   const [tgl, setTgl] = useState(q.get("tgl_mulai") || "");
   const [durasi, setDurasi] = useState(q.get("durasi") || "1");
   const [transmisi, setTransmisi] = useState(q.get("transmisi") || "manual");
@@ -90,6 +90,11 @@ function IsiFormPesan() {
       );
   }, [pelanggan]);
 
+  // belum login: arahkan ke login, lalu kembali ke halaman ini dengan pilihan yang sama
+  useEffect(() => {
+    if (siap && !akun) router.replace("/masuk?next=" + encodeURIComponent(`/pesan/${id}?${q}`));
+  }, [siap, akun, id, q, router]);
+
   // hanya transmisi yang punya tarif yang bisa dipilih
   const pilihanTrans = useMemo(
     () => (tipe ? ["manual", "matic"].filter((x) => tipe.tarif[`lepas_kunci_${x}`]) : []),
@@ -117,7 +122,6 @@ function IsiFormPesan() {
   if (!tipe) return <p className="memuat">Memuat data mobil...</p>;
 
   const lk = ["manual", "matic"].filter((x) => tipe.tarif[`lepas_kunci_${x}`]);
-  const adaJenisLain = jenis === "dengan_sopir" ? lk.length > 0 : !!tipe.tarif.dengan_sopir;
   const habis = tipe.sisa_unit === 0;
   const malang = kota !== null && MALANG_RAYA.includes(kota.trim().toLowerCase());
   const kembaliKeHasil =
@@ -278,22 +282,6 @@ function IsiFormPesan() {
 
         <form className="kotak" onSubmit={onSubmit} aria-label="Form pesan">
           <h2 style={{ fontSize: "22px" }}>Form Pesan</h2>
-          <p className="kecil">
-            Jenis sewa: <b>{LABEL[jenis]}</b>
-            {adaJenisLain && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  className="tautan"
-                  style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
-                  onClick={() => setJenis(jenis === "dengan_sopir" ? "lepas_kunci" : "dengan_sopir")}
-                >
-                  Ganti ke {LABEL[jenis === "dengan_sopir" ? "lepas_kunci" : "dengan_sopir"].toLowerCase()}
-                </button>
-              </>
-            )}
-          </p>
           {siap && !pelanggan && (
             <div className="alert info">
               Anda perlu login sebagai pelanggan untuk memesan. Pilihan Anda tetap tersimpan setelah login.
@@ -405,9 +393,10 @@ function IsiFormPesan() {
             <>
               <div className="field">
                 <label htmlFor="tujuan">Tujuan perjalanan</label>
-                <input
+                <InputAlamat
                   id="tujuan"
                   name="tujuan"
+                  banyak
                   type="text"
                   maxLength={1000}
                   required
@@ -437,7 +426,7 @@ function IsiFormPesan() {
           {(jenis === "dengan_sopir" || metode === "diantar") && (
             <div className="field">
               <label htmlFor="lokasi">{jenis === "dengan_sopir" ? "Lokasi jemput" : "Alamat pengantaran"}</label>
-              <input
+              <InputAlamat
                 id="lokasi"
                 name="lokasi_jemput"
                 type="text"
@@ -466,7 +455,7 @@ function IsiFormPesan() {
                 </ol>
                 {kota !== null ? (
                   <p className="kecil abu">
-                    Butir {malang ? "d" : "e"} berlaku karena domisili profil Anda: <b>{kota || "-"}</b>.{" "}
+                    Point {malang ? "d" : "e"} berlaku karena domisili profil Anda: <b>{kota || "-"}</b>.{" "}
                     <Link className="tautan" href="/user/profil">
                       Ubah di Profil
                     </Link>
@@ -474,7 +463,7 @@ function IsiFormPesan() {
                   </p>
                 ) : (
                   <p className="kecil abu">
-                    Butir d untuk domisili Malang Raya, butir e untuk domisili luar kota (diambil dari profil). Admin
+                    Point d untuk domisili Malang Raya, point e untuk domisili luar kota (diambil dari profil). Admin
                     memeriksa dokumen fisik saat serah terima.
                   </p>
                 )}

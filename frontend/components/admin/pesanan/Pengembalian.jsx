@@ -26,9 +26,12 @@ export default function Pengembalian() {
   } = useMuat(async () => (await api.get(`/admin/pemesanan/${encodeURIComponent(id)}`)).data, [id]);
   const formRef = useRef(null);
   const [kondisi, setKondisi] = useState({}); // bagian -> kondisi
-  const [servis, setServis] = useState(false);
+  const [servisPilih, setServis] = useState(null);
+  const servis = servisPilih ?? !!d?.unit_perlu_servis_awal; // saran awal dari pengingat servis, admin boleh mengubah
+  const [tambahan, setTambahan] = useState({}); // jenis -> nominal, menentukan kolom keterangan wajib
   const [ringkas, setRingkas] = useState(null);
   const [galatRingkas, setGalatRingkas] = useState(null);
+  const [galatPratinjau, setGalatPratinjau] = useState(null); // galat kolom dari pratinjau
   const { sibuk, galat, kirim } = useKirim();
   const tunda = useRef(null);
   const urut = useRef(0);
@@ -52,9 +55,12 @@ export default function Pengembalian() {
         if (no !== urut.current) return;
         setRingkas(res.data.ringkasan);
         setGalatRingkas(null);
+        setGalatPratinjau(null);
       },
       (err) => {
         if (no !== urut.current) return;
+        const ket = Object.entries(err.errors || {}).filter(([k]) => k.startsWith("keterangan"));
+        setGalatPratinjau(ket.length ? galatKeNamaIsian({ errors: Object.fromEntries(ket) }) : null);
         setGalatRingkas(
           err.errors
             ? `Lengkapi isian untuk menghitung ringkasan: ${Object.values(err.errors).flat().slice(0, 2).join(" ")}`
@@ -80,7 +86,7 @@ export default function Pengembalian() {
     );
   const lk = d.jenis_sewa === "lepas_kunci";
   const st0 = d.serah_terima || {};
-  const g = galatKeNamaIsian(galat);
+  const g = galat ? galatKeNamaIsian(galat) : galatPratinjau;
   const sekarang = klien ? new Date() : null;
   const jamSekarang = sekarang
     ? `${String(sekarang.getHours()).padStart(2, "0")}:${String(sekarang.getMinutes()).padStart(2, "0")}`
@@ -113,7 +119,7 @@ export default function Pengembalian() {
         onChange={(e) => e.target.type !== "file" && jadwalkan(200)}
         key={klien ? "klien" : "server"}
       >
-        <AlertGalat galat={g} />
+        <AlertGalat galat={galat ? g : null} />
         <section className="kartu">
           <div className="kolom-4">
             <Info label="Pelanggan" isi={d.pelanggan.nama} />
@@ -196,7 +202,7 @@ export default function Pengembalian() {
         </section>
         <section className="kartu">
           <Langkah no="2" judul="Pemeriksaan Kondisi" />
-          <p className="ket">Isi tiap bagian. Jika tidak baik, biaya perbaikan dan foto wajib diisi.</p>
+          <p className="ket">Isi tiap bagian. Jika tidak baik, biaya perbaikan, keterangan, dan foto wajib diisi.</p>
           <div className="tabel-bungkus">
             <table className="tabel">
               <thead>
@@ -245,13 +251,19 @@ export default function Pengembalian() {
                         <GalatKolom galat={g} nama={`biaya[${b}]`} />
                       </td>
                       <td>
-                        <input
-                          name={`keterangan[${b}]`}
-                          type="text"
-                          maxLength={255}
-                          aria-label={`Keterangan ${n}`}
-                          placeholder="Opsional"
-                        />
+                        {rusak ? (
+                          <input
+                            name={`keterangan[${b}]`}
+                            type="text"
+                            maxLength={255}
+                            aria-label={`Keterangan ${n} (wajib)`}
+                            placeholder="Keterangan wajib"
+                            required
+                          />
+                        ) : (
+                          <span className="abu">-</span>
+                        )}
+                        <GalatKolom galat={g} nama={`keterangan[${b}]`} />
                       </td>
                       <td>
                         {rusak ? (
@@ -283,15 +295,31 @@ export default function Pengembalian() {
             {Object.entries(TAMBAHAN).map(([j, n]) => (
               <div key={j}>
                 <label htmlFor={`bt-${j}`}>{n}</label>
-                <input id={`bt-${j}`} name={`biaya_tambahan[${j}]`} type="number" min="0" step="1000" placeholder="0" />
                 <input
-                  name={`keterangan_tambahan[${j}]`}
-                  type="text"
-                  maxLength={255}
-                  placeholder="Keterangan"
-                  aria-label={`Keterangan ${n}`}
-                  style={{ marginTop: "6px" }}
+                  id={`bt-${j}`}
+                  name={`biaya_tambahan[${j}]`}
+                  type="number"
+                  min="0"
+                  step="1000"
+                  placeholder="0"
+                  value={tambahan[j] || ""}
+                  onChange={(e) => setTambahan({ ...tambahan, [j]: e.target.value })}
                 />
+                <GalatKolom galat={g} nama={`biaya_tambahan[${j}]`} />
+                {Number(tambahan[j]) > 0 && (
+                  <>
+                    <input
+                      name={`keterangan_tambahan[${j}]`}
+                      type="text"
+                      maxLength={255}
+                      placeholder="Keterangan wajib"
+                      aria-label={`Keterangan ${n} (wajib)`}
+                      required
+                      style={{ marginTop: "6px" }}
+                    />
+                    <GalatKolom galat={g} nama={`keterangan_tambahan[${j}]`} />
+                  </>
+                )}
               </div>
             ))}
           </div>

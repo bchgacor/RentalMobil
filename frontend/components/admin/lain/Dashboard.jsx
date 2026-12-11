@@ -32,8 +32,11 @@ export default function Dashboard() {
   const tugas = data.tugas_admin || [];
   const pengingat = data.pengingat_servis || [];
 
+  const hitungServis = pengingat.reduce((n, x) => ({ ...n, [x.status]: (n[x.status] || 0) + 1 }), {});
+
   return (
     <>
+      <h2 className="judul-grup">Pesanan</h2>
       <div className="grid grid-4">
         <Stat
           label="Menunggu pembayaran"
@@ -46,9 +49,11 @@ export default function Dashboard() {
           label="Pengajuan pembatalan"
           isi={h.pengajuan_pembatalan}
           href="/admin/pesanan?status=pengajuan_pembatalan"
+          perhatian
         />
       </div>
-      <div className="grid grid-3 jarak">
+      <h2 className="judul-grup">Armada dan pendapatan</h2>
+      <div className="grid grid-3">
         <Stat label="Unit tersedia" isi={h.unit_tersedia} ket="siap dipesan" />
         <Stat label="Unit dalam servis" isi={h.unit_dalam_servis} ket="tidak muncul di katalog" />
         <Stat
@@ -59,7 +64,12 @@ export default function Dashboard() {
         />
       </div>
       <section className="kartu jarak">
-        <h2>Perlu tindakan</h2>
+        <div className="baris sebar">
+          <h2>Perlu tindakan</h2>
+          <span className={tugas.length ? "badge perlu" : "badge aman"}>
+            {tugas.length ? `${tugas.length} tugas` : "Beres"}
+          </span>
+        </div>
         <p className="ket">Pesanan yang menunggu keputusan atau pengerjaan admin.</p>
         <div className="tabel-bungkus">
           <table className="tabel">
@@ -94,7 +104,19 @@ export default function Dashboard() {
         </div>
       </section>
       <section className="kartu">
-        <h2>Pengingat servis</h2>
+        <div className="baris sebar">
+          <h2>Pengingat servis</h2>
+          <div className="baris" style={{ gap: "6px" }}>
+            {Object.entries(PENGINGAT).map(
+              ([k, [label, jenis]]) =>
+                hitungServis[k] > 0 && (
+                  <span key={k} className={`badge ${jenis}`}>
+                    {label} {hitungServis[k]}
+                  </span>
+                ),
+            )}
+          </div>
+        </div>
         <p className="ket">
           {"Status dihitung dari odometer dan jadwal servis. "}
           <Link href="/admin/servis" className="tautan">
@@ -132,17 +154,21 @@ export default function Dashboard() {
   );
 }
 
-function Stat({ label, isi, ket, warna, href }) {
+function Stat({ label, isi, ket, warna, href, perhatian }) {
   const isiKartu = (
     <>
       <div className="label">{label}</div>
-      <div className="angka">{isi}</div>
+      <div className={isi === 0 ? "angka nol" : "angka"}>{isi}</div>
       {ket && <p className="ket">{ket}</p>}
     </>
   );
   if (href)
     return (
-      <Link href={href} className="kartu stat" style={{ textDecoration: "none", color: "inherit" }}>
+      <Link
+        href={href}
+        className={perhatian && isi > 0 ? "kartu stat perhatian" : "kartu stat"}
+        style={{ textDecoration: "none", color: "inherit" }}
+      >
         {isiKartu}
       </Link>
     );

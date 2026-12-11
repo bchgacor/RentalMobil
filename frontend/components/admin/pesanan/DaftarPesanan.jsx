@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { tanggal } from "@/lib/format";
 import { st, STATUS } from "@/lib/status";
@@ -9,9 +9,17 @@ import { useMuat } from "@/lib/useMuat";
 import Badge from "@/components/Badge";
 import Plat from "@/components/Plat";
 
+// Tombol per status. Respons daftar tidak membawa flag aksi, jadi selesai dan dibatalkan tetap "Lihat detail".
+const TOMBOL = {
+  dikonfirmasi: { label: "Serahkan unit", ke: "/serah-terima" },
+  berjalan: { label: "Selesaikan pesanan", ke: "/pengembalian" },
+  pengajuan_pembatalan: { label: "Putuskan pembatalan", ke: "" },
+};
+
 // Daftar pesanan admin: GET /admin/pemesanan?status&q&page (15 per halaman).
-// Filter status berupa tombol (sesuai Figma); pilihan disimpan di alamat halaman.
+// Filter status berupa dropdown; pilihan disimpan di alamat halaman.
 export default function DaftarPesanan() {
+  const router = useRouter();
   const q = useSearchParams();
   const status = q.get("status") || "";
   const cari = q.get("q") || "";
@@ -30,31 +38,38 @@ export default function DaftarPesanan() {
 
   return (
     <>
-      <nav className="kartu saring" aria-label="Saring status pesanan">
-        <span className="label">Status</span>
-        <Link className={status ? undefined : "aktif"} href={alamat({ status: "" })}>
-          Semua
-        </Link>
-        {Object.entries(STATUS).map(([k, v]) => (
-          <Link key={k} className={status === k ? "aktif" : undefined} href={alamat({ status: k })}>
-            {v.label}
-          </Link>
-        ))}
-        <form className="cari-pesanan" action="/admin/pesanan" method="get" key={cari}>
-          {status && <input type="hidden" name="status" value={status} />}
-          <input
-            name="q"
-            type="search"
-            maxLength={100}
-            defaultValue={cari}
-            placeholder="Nomor pesanan atau nama pelanggan"
-            aria-label="Cari pesanan"
-          />
-          <button className="btn sm" type="submit">
-            Cari
-          </button>
-        </form>
-      </nav>
+      <form
+        className="kartu filter-pesanan"
+        action="/admin/pesanan"
+        method="get"
+        key={`${status}|${cari}`}
+        aria-label="Cari dan saring pesanan"
+      >
+        <select
+          name="status"
+          aria-label="Saring status"
+          defaultValue={status}
+          onChange={(e) => router.push(alamat({ status: e.target.value }))}
+        >
+          <option value="">Semua status</option>
+          {Object.entries(STATUS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
+            </option>
+          ))}
+        </select>
+        <input
+          name="q"
+          type="search"
+          maxLength={100}
+          defaultValue={cari}
+          placeholder="Nomor pesanan atau pelanggan"
+          aria-label="Cari pesanan"
+        />
+        <button className="btn sm" type="submit">
+          Cari
+        </button>
+      </form>
       {awal ? (
         <section className="kartu">
           <p className="memuat">Memuat pesanan...</p>
@@ -120,11 +135,11 @@ function Tabel({ res, status, alamat }) {
                 </td>
                 <td>{tanggal(p.tgl_pesan, true)}</td>
                 <td>
-                  <Badge status={p.status} />
+                  <Badge status={p.status} label={p.label_status_tampilan} peringatan={p.tagihan_tambahan_belum_lunas} />
                 </td>
                 <td>
-                  <Link className="tautan" href={`/admin/pesanan/${p.id}`}>
-                    Lihat detail
+                  <Link className="tautan" href={`/admin/pesanan/${p.id}${TOMBOL[p.status]?.ke || ""}`}>
+                    {TOMBOL[p.status]?.label || "Lihat detail"}
                   </Link>
                 </td>
               </tr>
@@ -154,7 +169,7 @@ function Tabel({ res, status, alamat }) {
         </div>
       )}
       <p className="kecil abu" style={{ margin: "12px 0 0" }}>
-        Daftar hanya menampilkan status. Semua tindakan ada di halaman detail pesanan.
+        Tombol di kolom terakhir menyesuaikan status pesanan. Detail lengkap ada di halaman detail pesanan.
       </p>
     </section>
   );

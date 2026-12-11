@@ -101,7 +101,7 @@ export default function DetailPesananAdmin() {
             Dipesan {tanggal(d.tgl_pesan, true)} · {d.tipe.nama} · {ds ? "Dengan sopir" : "Lepas kunci"}
           </span>
         </div>
-        <Badge status={d.status} />
+        <Badge status={d.status} label={d.label_status_tampilan} peringatan={d.tagihan_tambahan_belum_lunas} />
       </div>
       <section className="kartu">
         <Tindakan d={d} sibuk={aksi.sibuk} jalankan={jalankan} />
@@ -145,6 +145,7 @@ export default function DetailPesananAdmin() {
                 <table className="tabel">
                   <thead>
                     <tr>
+                      <th>Kode</th>
                       <th>Jenis</th>
                       <th>Metode</th>
                       <th>Status</th>
@@ -154,7 +155,22 @@ export default function DetailPesananAdmin() {
                   <tbody>
                     {d.riwayat_pembayaran.map((b, i) => (
                       <tr key={i}>
-                        <td>{b.jenis === "tambahan" ? "Tagihan tambahan" : "Sewa"}</td>
+                        <td>
+                          {b.kode_pembayaran || b.order_id || "-"}
+                          {b.order_id && (
+                            <small className="abu" style={{ display: "block" }}>
+                              ID Midtrans: {b.order_id}
+                            </small>
+                          )}
+                        </td>
+                        <td>
+                          {b.jenis === "tambahan" ? "Tagihan tambahan" : "Sewa"}
+                          {b.jenis === "tambahan" && b.catatan && (
+                            <small className="abu" style={{ display: "block" }}>
+                              {b.catatan}
+                            </small>
+                          )}
+                        </td>
                         <td>{METODE_ADMIN[b.metode] || b.metode || "-"}</td>
                         <td>{b.status}</td>
                         <td className="angka">{rupiah(b.jumlah)}</td>
@@ -418,7 +434,13 @@ function Tindakan({ d, sibuk, jalankan }) {
             </b>
           </>
         )}{" "}
-        (order {r.order_id}).
+        ({kodeDari(d, r.order_id) || r.order_id}
+        {r.order_id && (
+          <small className="abu" style={{ display: "block" }}>
+            ID Midtrans: {r.order_id}
+          </small>
+        )}
+        ).
       </div>,
     );
     tombol.push(
@@ -546,4 +568,9 @@ function Catatan({ id, awal, onOk }) {
       </form>
     </section>
   );
+}
+
+// refund_menunggu tidak membawa kode; cari lewat order_id di riwayat_pembayaran
+function kodeDari(d, orderId) {
+  return (d.riwayat_pembayaran || []).find((b) => b.order_id === orderId)?.kode_pembayaran;
 }

@@ -40,7 +40,9 @@ export default function SesiProvider({ children }) {
   // token ditolak API (401): kembali ke halaman login yang sesuai
   useEffect(() => {
     const saatHabis = (e) => {
-      if (e.detail?.jenis === "habis") router.replace("/masuk?sesi=habis");
+      if (e.detail?.jenis === "habis") router.replace(
+          "/masuk?sesi=habis&next=" + encodeURIComponent(window.location.pathname + window.location.search),
+        );
     };
     window.addEventListener("rental-sesi", saatHabis);
     return () => window.removeEventListener("rental-sesi", saatHabis);

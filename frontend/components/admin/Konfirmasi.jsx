@@ -12,7 +12,7 @@ import Modal from "@/components/Modal";
  * Bila back-end menjawab 409 PESANAN_TERDAMPAK, daftar pesanan ditampilkan dan tombol
  * berubah menjadi "Tetap lanjutkan" yang memanggil jalan(true).
  */
-export function useKonfirmasi({ onBerhasil, onGagal }) {
+export function useKonfirmasi({ onBerhasil, onGagal, id = "konfirmasi" }) {
   const [aksi, setAksi] = useState(null);
   const [sibuk, setSibuk] = useState(false);
   const [terdampak, setTerdampak] = useState(null);
@@ -20,7 +20,7 @@ export function useKonfirmasi({ onBerhasil, onGagal }) {
   function buka(a) {
     setAksi(a);
     setTerdampak(null);
-    window.location.hash = "konfirmasi";
+    window.location.hash = id;
   }
   async function ya() {
     setSibuk(true);
@@ -41,7 +41,7 @@ export function useKonfirmasi({ onBerhasil, onGagal }) {
   }
 
   const modal = (
-    <Modal id="konfirmasi" label={aksi?.judul || "Konfirmasi"}>
+    <Modal id={id} label={aksi?.judul || "Konfirmasi"}>
       <h3>{aksi?.judul}</h3>
       {terdampak ? (
         <>
