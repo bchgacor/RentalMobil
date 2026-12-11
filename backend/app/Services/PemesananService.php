@@ -109,7 +109,7 @@ class PemesananService
                 'id_pemesanan' => $pemesanan->id_pemesanan,
                 'jenis' => 'sewa',
                 'jumlah' => $total,
-                'order_id_midtrans' => $pemesanan->nomor.'-1',
+                'order_id_midtrans' => self::orderIdMidtrans($pemesanan->nomor, 1),
                 'status' => 'menunggu',
             ]);
 
@@ -136,7 +136,7 @@ class PemesananService
             'tgl_kembali' => $kembali,
             'total_biaya' => $pemesanan->total_biaya,
             'batas_pembayaran' => $pemesanan->batas_pembayaran->toIso8601String(),
-            'midtrans' => ['snap_token' => $transaksi->snapToken, 'order_id' => $transaksi->orderId],
+            'midtrans' => ['snap_token' => $transaksi->snapToken, 'kode_pembayaran' => Pembayaran::kodeDari($transaksi->orderId)],
         ];
     }
 
@@ -164,7 +164,7 @@ class PemesananService
                 'id_pemesanan' => $pemesanan->id_pemesanan,
                 'jenis' => 'sewa',
                 'jumlah' => $pemesanan->total_biaya,
-                'order_id_midtrans' => $pemesanan->nomor.'-'.$urut,
+                'order_id_midtrans' => self::orderIdMidtrans($pemesanan->nomor, $urut),
                 'status' => 'menunggu',
             ]);
 
@@ -349,6 +349,12 @@ class PemesananService
         }
 
         return $pemesanan;
+    }
+
+    /** PSN-0015-1-k3x9aq: akhiran acak mencegah tabrakan dengan order_id lama di Midtrans bila nomor pesanan berulang (demo:reset). Maks ~25 karakter, batas Midtrans 50. */
+    public static function orderIdMidtrans(string $nomor, int $urut): string
+    {
+        return $nomor.'-'.$urut.'-'.strtolower(Str::random(6));
     }
 
     private function minta(Akun $akun, Pelanggan $pelanggan, Pemesanan $pemesanan, Pembayaran $bayar)

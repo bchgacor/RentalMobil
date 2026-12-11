@@ -41,7 +41,7 @@ class PemesananController extends Controller
         $hasil = Pemesanan::query()
             ->where('id_pelanggan', $request->user()->pelanggan->id_pelanggan)
             ->when($d['tab'] ?? null, fn ($q, $tab) => $q->whereIn('status', self::TAB[$tab]))
-            ->with(['tipe:id_tipe,nama', 'review:id_review,id_pemesanan'])
+            ->with(['tipe:id_tipe,nama', 'review:id_review,id_pemesanan', 'pembayaran'])
             ->orderByDesc('id_pemesanan')
             ->paginate($d['per_page'] ?? 10, ['*'], 'page', $d['page'] ?? 1);
 

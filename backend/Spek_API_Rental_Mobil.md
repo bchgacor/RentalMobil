@@ -52,6 +52,7 @@ Dokumen ini menggantikan `openapi.yaml` dan `mock-server.php` yang lama. Keduany
 | `/auth/logout`, `/me`, `/profil`, `/profil/password` | - | Ya | Ya |
 | `/katalog/*`, `/info` | Ya | Ya | Ya |
 | `/pemesanan/*` | - | Ya (milik sendiri) | - |
+| `/tempat/cari` | - | Ya | - |
 | `/admin/*` | - | - | Ya |
 | `/webhook/midtrans` | Midtrans (tanda tangan) | - | - |
 
@@ -148,6 +149,11 @@ Query yang sama (opsional). **200:** detail tipe, tarif, sampai 3 foto, spesifik
 
 ## 6. User: pemesanan
 
+### GET `/tempat/cari` (user)
+Saran alamat untuk isian lokasi antar-jemput di Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Sumber utama tabel `tempat` (jalan dan tempat bernama dari OpenStreetMap, ODbL; diisi dengan `tempat:ambil` dan `tempat:impor`). Urutan hasil: nama berawalan `q` dulu, lalu nama yang punya kata berawalan `q` (mis. `park` menemukan "Jatim Park"; `galung` menemukan "Jalan Galunggung"); jalan dan tempat bercampur, nama lebih pendek lebih dulu. Bila hasil lokal kurang dari 3 dan `q` (setelah dinormalisasi) minimal 4 karakter, Nominatim dipakai sebagai cadangan (timeout 3 detik, tanpa ulang, maksimal 1 panggilan per detik untuk seluruh aplikasi), hasilnya digabung dan duplikat nama dibuang. Kegagalan Nominatim tidak berpengaruh pada jawaban (hanya hasil lokal).
+
+Query: `q` wajib, 3 sampai 100 karakter. **200** `data`: maksimal 5 objek `{nama, alamat, lat, lon}` (bisa kosong). Hasil Nominatim di cache 24 jam per `q` (huruf kecil, tanda baca dan spasi dirapikan); kegagalan tidak di-cache. **422** `q` kosong, kurang dari 3, atau lebih dari 100 karakter. **429** lebih dari 30 permintaan per menit per akun. **503** `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal (database) sendiri gagal.
+
 ### POST `/pemesanan`
 Membuat pesanan berstatus `menunggu_pembayaran` dan transaksi Midtrans.
 
@@ -179,7 +185,7 @@ Urutan pemeriksaan (galat pertama yang kena dikembalikan):
   "id": 15, "nomor": "PSN-0015", "status": "menunggu_pembayaran",
   "tgl_mulai": "2026-11-10", "durasi": 3, "tgl_kembali": "2026-11-12",
   "total_biaya": 900000, "batas_pembayaran": "2026-11-02T10:55:00+07:00",
-  "midtrans": {"snap_token": "...", "order_id": "PSN-0015-1"}
+  "midtrans": {"snap_token": "...", "kode_pembayaran": "PSN-0015-1"}
 }}
 ```
 Pemeriksaan ketersediaan dan pembuatan pesanan berjalan dalam satu transaksi database dengan kunci baris (lihat bagian 12). Unit ditahan sampai `batas_pembayaran` (1 jam).
@@ -196,8 +202,8 @@ Daftar pesanan milik user. Query: `tab` (`berlangsung` berisi `menunggu_pembayar
   "tipe": {"id": 1, "nama": "Brio"}, "jenis_sewa": "lepas_kunci", "transmisi": "manual",
   "tgl_mulai": "2026-11-10", "durasi": 3, "tgl_kembali": "2026-11-12", "jam_serah": "09:00",
   "metode_ambil": "diantar", "lokasi_jemput": "Jl. Veteran No. 5", "tujuan": null, "total_biaya": 900000, "plat_nomor": null,
-  "pembayaran": {"metode": "qris", "status": "lunas", "order_id": "PSN-0015-1"},
-  "tagihan_tambahan": null, "jaminan": null, "hasil_pemeriksaan": null,
+  "pembayaran": {"metode": "qris", "status": "lunas", "kode_pembayaran": "PSN-0015-1"},
+  "tagihan_tambahan": null, "tagihan_tambahan_belum_lunas": false, "label_status_tampilan": "Dikonfirmasi", "jaminan": null, "hasil_pemeriksaan": null,
   "aksi": {"bisa_bayar": false, "bisa_batalkan": false, "bisa_ajukan_pembatalan": true,
            "bisa_review": false, "bisa_unduh_nota": true, "bisa_perpanjang": false, "bisa_pesan_lagi": false}
 }}
@@ -351,12 +357,12 @@ Status harus `dikonfirmasi`. **Hanya `multipart/form-data`**; `application/json`
 | `foto_jaminan[booking_transportasi]`, `foto_jaminan[booking_hotel]` | berkas foto wajib jika domisili pesanan `luar_malang_raya` (butir e) |
 | `domisili_disesuaikan` | opsional (`malang_raya` atau `luar_malang_raya`); diisi jika KTP asli berbeda dengan domisili pesanan, menentukan foto yang wajib, dicatat di log aktivitas |
 | `no_identitas` | wajib |
-| `odometer_awal` | wajib |
 | `bbm_awal` | wajib |
 
 Foto jaminan: jpg atau png, maks 2 MB per berkas, disimpan di penyimpanan privat (bukan publik). Foto yang kurang menolak serah terima dengan **422** per item (mis. `foto_jaminan.ktp_asli`: "Foto KTP asli wajib diunggah") dan status pesanan tidak berubah. Untuk `dengan_sopir` tidak ada jaminan dan tidak ada foto jaminan.
 
 - **200:** status `berjalan`, unit dianggap disewa, `jaminan.status = ditahan` (lepas kunci), tersimpan di `serah_terima`.
+`odometer_awal` tidak diisi admin: diambil otomatis dari `km_terakhir` unit (tercatat dari input unit, servis, dan pengembalian). Bila `RENTAL_BATASI_TANGGAL=true` (bawaan), serah terima sebelum `tgl_mulai` ditolak **409** `SERAH_TERIMA_BELUM_WAKTUNYA`.
 - **409** `UNIT_SUDAH_DIPAKAI`, **409** `STATUS_TIDAK_VALID`, **422** validasi.
 
 ### POST `/admin/pemesanan/{id}/pengembalian/preview`
@@ -370,16 +376,16 @@ Menyelesaikan pesanan. Status harus `berjalan`. **Hanya `multipart/form-data`** 
 | `tgl_kembali`, `jam_kembali` | wajib (tanggal dan jam aktual) |
 | `kondisi[<bagian>]` | wajib untuk ke-8 bagian (`depan`, `belakang`, `sisi_kiri`, `sisi_kanan`, `atap`, `kaca_lampu`, `ban_velg`, `interior`); nilai `baik`, `lecet`, `penyok`, `retak`, `rusak` |
 | `biaya[<bagian>]` | bulat; wajib jika `kondisi[<bagian>]` bukan `baik`, diabaikan jika `baik` |
-| `keterangan[<bagian>]` | opsional |
+| `keterangan[<bagian>]` | wajib jika `kondisi[<bagian>]` bukan `baik` (catatan kerusakan masuk tagihan tambahan); maks 255 karakter |
 | `foto[<bagian>]` | satu foto per bagian; wajib jika `kondisi[<bagian>]` bukan `baik`; opsional untuk bagian baik. Disimpan privat dan terkait ke bagiannya, sehingga terlihat bagian mana yang perlu diservis |
 | `biaya_tambahan[<jenis>]` | opsional, nominal per jenis: `cuci`, `kelengkapan_hilang`, `biaya_antar`, `lainnya` (kosong atau 0 = tidak ada; satu isian per jenis). Tol dan parkir tidak dicatat: pada sewa dengan sopir dibayar langsung oleh penyewa saat perjalanan |
-| `keterangan_tambahan[<jenis>]` | opsional |
+| `keterangan_tambahan[<jenis>]` | wajib jika `biaya_tambahan[<jenis>]` lebih dari 0; maks 255 karakter |
 | `disetujui_penyewa` | wajib `true` |
 | `catatan_admin` | opsional |
 | `status_pembayaran_tagihan` | `belum_dibayar`, `tunai`, atau `transfer` |
 | `unit_perlu_servis` | boolean; jika `true`, wajib `servis[tingkat]` dan `servis[keperluan]` |
 | **Khusus `lepas_kunci`** | |
-| `odometer_akhir` | wajib, tidak boleh lebih kecil dari `odometer_awal` |
+| `odometer_akhir` | wajib, tidak boleh lebih kecil dari odometer awal (km unit saat serah terima); memperbarui `km_terakhir` unit |
 | `bbm_akhir`, `biaya_kekurangan_bbm`, `kebersihan` | wajib |
 
 **200:**
@@ -391,7 +397,8 @@ Menyelesaikan pesanan. Status harus `berjalan`. **Hanya `multipart/form-data`** 
   "tagihan_status": "belum", "jaminan_status": "ditahan", "unit_status": "tersedia"}}
 ```
 Akibat: status `selesai`, kilometer unit diperbarui, `tagihan_tambahan` tercatat sebagai pembayaran berjenis `tambahan`. Unit menjadi `tersedia`, atau `dalam_perawatan` beserta catatan servis (asal pesanan) jika `unit_perlu_servis`. Jaminan (lepas kunci) **otomatis** `dikembalikan` bila tagihan tambahan 0 atau tagihan langsung lunas (`status_pembayaran_tagihan` `tunai` atau `transfer`), karena pegawai yang menerima mobil memegang jaminan. Bila tagihan belum lunas, jaminan `ditahan` dan otomatis `dikembalikan` begitu tagihan itu lunas lewat `POST .../tagihan/lunas`. Dengan sopir tidak punya jaminan (`jaminan_status` `null`).
-- **409** `STATUS_TIDAK_VALID`, **422** validasi (mis. odometer akhir lebih kecil, foto tidak ada).
+Bila `RENTAL_BATASI_TANGGAL=true` (bawaan), penyelesaian sebelum `tgl_kembali` rencana (hari ini lebih awal) ditolak **409** `PENYELESAIAN_BELUM_WAKTUNYA`.
+- **409** `STATUS_TIDAK_VALID`, **409** `PENYELESAIAN_BELUM_WAKTUNYA`, **422** validasi (mis. odometer akhir lebih kecil, foto tidak ada).
 
 ### POST `/admin/pemesanan/{id}/setujui-pembatalan`
 Status harus `pengajuan_pembatalan`. Konfirmasi "yakin?" di tampilan.
@@ -417,10 +424,10 @@ Body: `tampil_di_katalog` (boolean). **200.** Dicatat di log.
 ## 10. Admin: servis
 
 ### GET `/admin/servis`
-**200:** `ringkasan` (`unit_dalam_servis`, `unit_tersedia`, `total_biaya_bengkel`, `total_ditagih`, `total_ditanggung_perusahaan` = jumlah `biaya_ditanggung_perusahaan` tiap servis selesai). Tiap servis memuat `biaya_ditanggung_perusahaan` (`null` bila belum selesai atau dibatalkan) dan `biaya_bengkel` (`null` bila belum selesai atau dibatalkan; biaya hanya diisi saat servis diselesaikan, tidak ada estimasi dan `estimasi_biaya` yang dikirim diabaikan), `sedang_servis[]`, `riwayat[]`. Servis dari pengembalian memuat `asal_pesanan`.
+**200:** `ringkasan` (`unit_dalam_servis`, `unit_tersedia`, `total_biaya_bengkel`, `total_ditagih`, `total_ditanggung_perusahaan` = jumlah `biaya_ditanggung_perusahaan` tiap servis selesai). Tiap servis memuat `biaya_ditanggung_perusahaan` (`null` bila belum selesai atau dibatalkan) dan `biaya_bengkel` (`null` bila belum selesai atau dibatalkan; biaya hanya diisi saat servis diselesaikan, tidak ada estimasi dan `estimasi_biaya` yang dikirim diabaikan), `sedang_servis[]`, `riwayat[]`. Servis dari pengembalian memuat `asal_pesanan`. Tiap servis di `sedang_servis[]` dan `riwayat[]` juga memuat `tipe_id` dan `tipe_nama` unitnya.
 
 ### GET `/admin/servis/status-unit`
-Pengingat berkala per unit. **200:** daftar `unit`, `km_terakhir`, `servis_terakhir`, `km_sejak_servis`, `status` (`aman`, `segera`, `perlu_servis`), `sisa_km`. Aturan hitung ada di bagian 12.
+Pengingat berkala per unit. **200:** daftar `unit` (tiap unit memuat `tipe_id` dan `tipe_nama` untuk mengelompokkan per tipe), `km_terakhir`, `servis_terakhir`, `km_sejak_servis`, `status` (`aman`, `segera`, `perlu_servis`, `sedang_diservis`; unit yang sedang diservis tidak diberi pengingat), `label_status` (teks tampilan, mis. `Sedang diservis`), `sedang_disewa` (boolean, ada pesanan `berjalan` untuk unit itu; hanya informasi, tidak memblokir pemesanan baru), `sisa_km`. Aturan hitung ada di bagian 12.
 
 ### POST `/admin/servis`
 | Field | Aturan |
@@ -557,3 +564,13 @@ Query sama. **200** `application/pdf` (periode, tabel, jumlah transaksi, total p
 | `PESANAN_TERDAMPAK` | 409 | peringatan, kirim ulang dengan `konfirmasi: true` |
 | `TAGIHAN_BELUM_LUNAS` (admin) | 409 | jaminan ditahan sampai tagihan lunas |
 | `DATA_KOSONG` | 409 | laporan PDF tidak ada datanya |
+
+
+### Tagihan tambahan di respons pesanan
+Daftar dan detail pesanan (pelanggan dan admin) memuat tiga field turunan; status pesanan di database tetap `selesai`:
+
+- `tagihan_tambahan`: `null`, atau `{"jumlah": 530000, "catatan": "Denda keterlambatan: 2 hari\nKerusakan depan: Bemper penyok\nBiaya antar: Di luar area yang ditentukan", "status": "menunggu|lunas", "lunas": false}`. `catatan` memuat jenis dan alasan tiap komponen (satu baris per komponen) dan disimpan di kolom `pembayaran.catatan`.
+- `tagihan_tambahan_belum_lunas`: `true` bila ada tagihan tambahan berstatus `menunggu`.
+- `label_status_tampilan`: teks status untuk tampilan, mis. `Selesai, menunggu pelunasan tagihan` bila pesanan `selesai` dan tagihan belum lunas.
+
+Detail pesanan admin memuat `unit_perlu_servis_awal` (true bila pesanan `berjalan` dan pengingat unit `perlu_servis`): tampilan memakainya sebagai nilai awal centang `unit_perlu_servis` di form pengembalian, admin tetap bisa mengubahnya. Riwayat pembayaran di detail admin juga memuat `catatan`. Daftar servis `sedang_servis` dan `riwayat` memuat `catatan` (isi dari saat servis dicatat).

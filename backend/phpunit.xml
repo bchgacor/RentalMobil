@@ -24,6 +24,7 @@
         <env name="DB_CONNECTION" value="mysql" force="true"/>
         <env name="DB_DATABASE" value="rental_mobil_test" force="true"/>
         <env name="DB_URL" value="" force="true"/>
+        <env name="RENTAL_BATASI_TANGGAL" value="false" force="true"/>
         <env name="PEMBAYARAN_GATEWAY" value="palsu" force="true"/>
         <env name="MIDTRANS_SERVER_KEY" value="server-key-test" force="true"/>
         <env name="MAIL_MAILER" value="array"/>

@@ -152,6 +152,29 @@ class AdminServisTest extends TestCase
         $this->panggil('GET', self::API)->assertJsonPath('data.ringkasan.total_biaya_bengkel', 0);
     }
 
+    public function test_catatan_tampil_dan_unit_diservis_berstatus_sedang_diservis_sekali_saja(): void
+    {
+        $u = $this->unit();
+        $this->buat($this->bodyServis($u->id_kendaraan, ['catatan' => 'Rem bunyi']))->assertCreated();
+
+        $this->assertSame('Rem bunyi', $this->panggil('GET', self::API)->json('data.sedang_servis.0.catatan'));
+        $baris = collect($this->panggil('GET', self::API.'/status-unit')->json('data'))->where('plat_nomor', $u->plat_nomor);
+        $this->assertCount(1, $baris);
+        $this->assertSame('sedang_diservis', $baris->first()['status']);
+        $this->assertSame('Sedang diservis', $baris->first()['label_status']);
+    }
+
+    public function test_status_unit_memuat_sedang_disewa(): void
+    {
+        $u = $this->unit();
+        $baris = fn () => collect($this->panggil('GET', self::API.'/status-unit')->json('data'))->firstWhere('plat_nomor', $u->plat_nomor);
+        $this->assertFalse($baris()['sedang_disewa']);
+
+        [$budi] = $this->buatPelanggan();
+        $this->buatPesanan($budi, $u->tipe, ['status' => 'berjalan', 'id_kendaraan' => $u->id_kendaraan]);
+        $this->assertTrue($baris()['sedang_disewa']);
+    }
+
     public function test_catat_servis_ditolak_bila_unit_disewa_atau_sudah_diservis(): void
     {
         [$budi] = $this->buatPelanggan();
@@ -341,6 +364,18 @@ class AdminServisTest extends TestCase
 
     // ---------------------------------------------------------------- interval dan status pengingat
 
+    public function test_status_unit_dan_servis_memuat_tipe_id_dan_nama_tipe(): void
+    {
+        $u = $this->unit();
+        $tipe = $u->tipe;
+        $r = collect($this->panggil('GET', self::API.'/status-unit')->assertOk()->json('data'))->firstWhere('id_kendaraan', $u->id_kendaraan);
+        $this->assertSame([$tipe->id_tipe, $tipe->nama], [$r['tipe_id'], $r['tipe_nama']]);
+
+        $this->servisSelesai($u, 45000, now()->addMonths(5)->toDateString());
+        $s = $this->panggil('GET', self::API)->assertOk()->json('data.riwayat.0');
+        $this->assertSame([$tipe->id_tipe, $tipe->nama], [$s['tipe_id'], $s['tipe_nama']]);
+    }
+
     public function test_ubah_interval_menghitung_ulang_km_berikutnya_servis_terakhir(): void
     {
         $a = $this->unit(46300);
@@ -439,7 +474,7 @@ class AdminServisTest extends TestCase
         $this->assertLessThan(0, $r['sisa_hari']);
         $this->assertSame(5000, $r['sisa_km']);
 
-        $this->assertEmpty(array_diff(collect($this->panggil('GET', self::API.'/status-unit')->json('data'))->pluck('status')->all(), ['aman', 'segera', 'perlu_servis']), 'Hanya tiga status');
+        $this->assertEmpty(array_diff(collect($this->panggil('GET', self::API.'/status-unit')->json('data'))->pluck('status')->all(), ['aman', 'segera', 'perlu_servis', 'sedang_diservis']), 'Hanya empat status');
     }
 
     public function test_setelah_ada_servis_selesai_patokan_pindah_ke_servis_terakhir(): void

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\LogAktivitas;
 use App\Models\Pemesanan;
+use App\Services\ServisService;
 
 /**
  * Pesanan untuk admin (Spek API bagian 9). Daftar: ringkas tanpa tombol aksi. Detail: semua field detail user
@@ -22,7 +23,7 @@ class PemesananAdminResource
             'plat_nomor' => $p->kendaraan?->plat_nomor,
             'tgl_mulai' => $p->tgl_mulai->toDateString(),
             'status' => $p->status,
-        ];
+        ] + $p->ringkasTagihan();
     }
 
     /** Relasi yang harus sudah dimuat: lihat PemesananAdminController::show. */
@@ -44,14 +45,17 @@ class PemesananAdminResource
             'tgl_pesan' => $p->tgl_pesan->toDateString(),
             'domisili' => $p->domisili,
             'catatan' => $p->catatan,
+            // Nilai awal centang "unit perlu servis" di form pengembalian; admin tetap bisa mengubahnya
+            'unit_perlu_servis_awal' => $p->status === 'berjalan' && $p->id_kendaraan
+                && (app(ServisService::class)->statusUnit($p->id_kendaraan)[0]['status'] ?? null) === 'perlu_servis',
             'plat_nomor' => $p->kendaraan?->plat_nomor,
             'pelanggan' => [
                 'nama' => $pelanggan->nama, 'no_hp' => $pelanggan->no_hp, 'email' => $pelanggan->akun->email,
                 'provinsi' => $pelanggan->provinsi, 'kota' => $pelanggan->kota, 'no_identitas' => $pelanggan->no_identitas,
             ],
             'riwayat_pembayaran' => $p->pembayaran->sortBy('id_pembayaran')->map(fn ($b) => [
-                'jenis' => $b->jenis, 'metode' => $b->metode, 'jumlah' => $b->jumlah, 'status' => $b->status,
-                'order_id' => $b->order_id_midtrans, 'tgl_bayar' => $b->tgl_bayar?->toIso8601String(),
+                'jenis' => $b->jenis, 'metode' => $b->metode, 'jumlah' => $b->jumlah, 'status' => $b->status, 'catatan' => $b->catatan,
+                'order_id' => $b->order_id_midtrans, 'kode_pembayaran' => $b->kode_pembayaran, 'tgl_bayar' => $b->tgl_bayar?->toIso8601String(),
             ])->values()->all(),
             'refund' => $refund ? [
                 'id_pembayaran' => $refund->id_pembayaran, 'cara' => $refund->refund_cara, 'selesai' => (bool) $refund->refund_selesai, 'status_pembayaran' => $refund->status,

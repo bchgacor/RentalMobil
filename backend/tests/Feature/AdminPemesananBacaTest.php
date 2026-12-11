@@ -132,7 +132,8 @@ class AdminPemesananBacaTest extends TestCase
         $r->assertJsonPath('data.serah_terima.odometer_awal', 45800)
             ->assertJsonPath('data.serah_terima.bbm_awal', 'penuh')
             ->assertJsonPath('data.jaminan.status', 'ditahan')
-            ->assertJsonPath('data.tagihan_tambahan', ['jumlah' => 250000, 'status' => 'menunggu'])
+            ->assertJsonPath('data.tagihan_tambahan', ['jumlah' => 250000, 'catatan' => null, 'status' => 'menunggu', 'lunas' => false])
+            ->assertJsonPath('data.tagihan_tambahan_belum_lunas', true)
             ->assertJsonPath('data.plat_nomor', $p->kendaraan->plat_nomor);
         $this->assertCount(4, $r->json('data.jaminan.daftar'));
         $this->assertCount(2, $r->json('data.riwayat_pembayaran'));

@@ -64,6 +64,42 @@ class Pemesanan extends Model
         ];
     }
 
+    /** Tagihan tambahan terbaru (pembayaran berjenis tambahan), atau null. Butuh relasi pembayaran. */
+    public function tagihanTambahan(): ?array
+    {
+        $t = $this->pembayaran->where('jenis', 'tambahan')->sortByDesc('id_pembayaran')->first();
+
+        return $t ? ['jumlah' => $t->jumlah, 'catatan' => $t->catatan, 'status' => $t->status, 'lunas' => $t->status === 'lunas'] : null;
+    }
+
+    /** Hanya turunan tampilan: status di database tetap "selesai". */
+    public function tagihanTambahanBelumLunas(): bool
+    {
+        return $this->pembayaran->where('jenis', 'tambahan')->where('status', 'menunggu')->isNotEmpty();
+    }
+
+    public function labelStatusTampilan(): string
+    {
+        if ($this->status === 'selesai' && $this->tagihanTambahanBelumLunas()) {
+            return 'Selesai, menunggu pelunasan tagihan';
+        }
+
+        return [
+            'menunggu_pembayaran' => 'Menunggu pembayaran', 'dikonfirmasi' => 'Dikonfirmasi', 'berjalan' => 'Berjalan', 'selesai' => 'Selesai',
+            'pengajuan_pembatalan' => 'Pengajuan pembatalan', 'dibatalkan' => 'Dibatalkan',
+        ][$this->status] ?? $this->status;
+    }
+
+    /** Tiga field tagihan yang sama di daftar dan detail (user dan admin). */
+    public function ringkasTagihan(): array
+    {
+        return [
+            'tagihan_tambahan' => $this->tagihanTambahan(),
+            'tagihan_tambahan_belum_lunas' => $this->tagihanTambahanBelumLunas(),
+            'label_status_tampilan' => $this->labelStatusTampilan(),
+        ];
+    }
+
     public function aksiUtama(): ?string
     {
         $aksi = $this->aksiUser();

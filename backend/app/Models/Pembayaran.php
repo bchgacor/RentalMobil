@@ -38,6 +38,17 @@ class Pembayaran extends Model
         return ['tgl_bayar' => 'datetime', 'refund_selesai' => 'boolean'];
     }
 
+    /** PSN-0014-1-t7vjyb -> PSN-0014-1. Order_id lama tanpa akhiran acak (6 huruf kecil/angka) apa adanya. Untuk tampilan pelanggan saja. */
+    public static function kodeDari(?string $orderId): ?string
+    {
+        return $orderId === null ? null : preg_replace('/^(.+-\d+)-[a-z0-9]{6}$/', '$1', $orderId);
+    }
+
+    public function getKodePembayaranAttribute(): ?string
+    {
+        return self::kodeDari($this->order_id_midtrans);
+    }
+
     /** Pembayaran sewa yang sudah lunas (dasar refund). */
     public function scopeSewaLunas($query)
     {

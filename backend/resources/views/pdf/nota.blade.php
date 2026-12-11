@@ -56,7 +56,7 @@
     <table>
         <tr>
             <td><strong>Pembayaran</strong><br>{{ $pembayaran['status'] }}@if ($pembayaran['metode']) ({{ $pembayaran['metode'] }})@endif</td>
-            <td><strong>Order ID</strong><br>{{ $pembayaran['order_id'] ?? '-' }}</td>
+            <td><strong>Kode Pembayaran</strong><br>{{ $pembayaran['kode_pembayaran'] ?? '-' }}</td>
             <td><strong>Tanggal bayar</strong><br>{{ $pembayaran['tgl_bayar'] ?? '-' }}</td>
         </tr>
     </table>

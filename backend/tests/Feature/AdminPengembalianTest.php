@@ -107,6 +107,9 @@ class AdminPengembalianTest extends TestCase
             if (isset($k['biaya'])) {
                 $params['biaya'][$k['bagian']] = $k['biaya'];
             }
+            if (! empty($k['keterangan'])) {
+                $params['keterangan'][$k['bagian']] = $k['keterangan'];
+            }
         }
         foreach ($params as $k => $v) {
             if (is_bool($v)) {
@@ -155,6 +158,19 @@ class AdminPengembalianTest extends TestCase
         ];
     }
 
+    public function test_penyelesaian_sebelum_tanggal_selesai_ditolak_bila_pembatasan_aktif(): void
+    {
+        $p = $this->berjalan(['tgl_mulai' => now()->toDateString(), 'durasi' => 3]); // selesai 2 hari lagi
+        $url = "/api/v1/admin/pemesanan/{$p->id_pemesanan}/pengembalian";
+
+        config(['rental.batasi_tanggal' => true]);
+        $this->kirim($url, $this->bodyTanpaTagihan())->assertStatus(409)->assertJsonPath('code', 'PENYELESAIAN_BELUM_WAKTUNYA');
+        $this->assertSame('berjalan', $p->fresh()->status);
+
+        config(['rental.batasi_tanggal' => false]);
+        $this->kirim($url, $this->bodyTanpaTagihan())->assertOk();
+    }
+
     // ---- preview ----
 
     public function test_preview_menghitung_ringkasan_persis_seperti_contoh_spek_tanpa_menyimpan(): void
@@ -180,7 +196,7 @@ class AdminPengembalianTest extends TestCase
 
         // Tepat tanggal kembali (jam berapa pun): tidak terlambat
         $r = $this->kirim(self::API."/{$p->id_pemesanan}/pengembalian/preview", $this->bodyTanpaTagihan(['jam_kembali' => '23:59', 'biaya_tambahan' => [
-            ['jenis' => 'cuci', 'keterangan' => 'Sangat kotor', 'nominal' => 50000], ['jenis' => 'biaya_antar', 'nominal' => 40000],
+            ['jenis' => 'cuci', 'keterangan' => 'Sangat kotor', 'nominal' => 50000], ['jenis' => 'biaya_antar', 'keterangan' => 'Di luar area', 'nominal' => 40000],
         ]]))->assertOk();
         $r->assertJsonPath('data.ringkasan.hari_terlambat', 0)->assertJsonPath('data.ringkasan.biaya_lain', 90000)
             ->assertJsonPath('data.ringkasan.tagihan_tambahan', 90000)->assertJsonPath('data.ringkasan.total_akhir', 990000);
@@ -373,7 +389,7 @@ class AdminPengembalianTest extends TestCase
             'biaya' => ['depan' => '75000', 'sisi_kiri' => '120000', 'belakang' => '999999'], // biaya bagian baik diabaikan
             'keterangan' => ['depan' => 'Baret', 'sisi_kiri' => 'Penyok pintu'],
             'biaya_tambahan' => ['cuci' => '25000', 'biaya_antar' => '15000', 'kelengkapan_hilang' => '', 'lainnya' => '0'],
-            'keterangan_tambahan' => ['cuci' => 'Sangat kotor'],
+            'keterangan_tambahan' => ['cuci' => 'Sangat kotor', 'biaya_antar' => 'Di luar area'],
         ], [], ['foto' => ['depan' => UploadedFile::fake()->image('d.jpg'), 'sisi_kiri' => UploadedFile::fake()->image('k.png')]], $server)->assertOk();
 
         $r->assertJsonPath('data.ringkasan.biaya_kerusakan', 195000)->assertJsonPath('data.ringkasan.biaya_lain', 40000)
@@ -407,8 +423,8 @@ class AdminPengembalianTest extends TestCase
     {
         $p = $this->berjalan();
         $kondisi = $this->semuaBaik();
-        $kondisi[0] = ['bagian' => 'depan', 'kondisi' => 'lecet', 'biaya' => 50000];
-        $kondisi[3] = ['bagian' => 'sisi_kanan', 'kondisi' => 'rusak', 'biaya' => 300000];
+        $kondisi[0] = ['bagian' => 'depan', 'kondisi' => 'lecet', 'biaya' => 50000, 'keterangan' => 'Rusak'];
+        $kondisi[3] = ['bagian' => 'sisi_kanan', 'kondisi' => 'rusak', 'biaya' => 300000, 'keterangan' => 'Rusak'];
         $url = self::API."/{$p->id_pemesanan}/pengembalian";
 
         // Hanya depan yang difoto: sisi_kanan tetap dituntut, depan tidak
@@ -434,7 +450,7 @@ class AdminPengembalianTest extends TestCase
     {
         $p = $this->berjalan();
         $kondisi = $this->semuaBaik();
-        $kondisi[1] = ['bagian' => 'belakang', 'kondisi' => 'penyok', 'biaya' => 100000];
+        $kondisi[1] = ['bagian' => 'belakang', 'kondisi' => 'penyok', 'biaya' => 100000, 'keterangan' => 'Rusak'];
         $kondisi[2] = ['bagian' => 'sisi_kiri', 'kondisi' => 'baik', 'biaya' => 777777];
 
         $this->kirim(self::API."/{$p->id_pemesanan}/pengembalian/preview", $this->bodyTanpaTagihan(['kondisi' => $kondisi]), false)->assertOk()
@@ -455,7 +471,7 @@ class AdminPengembalianTest extends TestCase
         // ban_velg rusak tanpa foto (kolom kosong): ditolak, hanya foto.ban_velg yang dilaporkan, pesanan tidak berubah
         $q = $this->berjalan();
         $kondisi = $this->semuaBaik();
-        $kondisi[6] = ['bagian' => 'ban_velg', 'kondisi' => 'rusak', 'biaya' => 400000];
+        $kondisi[6] = ['bagian' => 'ban_velg', 'kondisi' => 'rusak', 'biaya' => 400000, 'keterangan' => 'Rusak'];
         $r = $this->kirimDenganFotoKosong(self::API."/{$q->id_pemesanan}/pengembalian", $this->bodyTanpaTagihan(['kondisi' => $kondisi]), $kosong)->assertStatus(422);
         $this->assertSame(['foto.ban_velg'], array_keys($r->json('errors')));
         $this->assertSame('berjalan', $q->fresh()->status);
@@ -463,6 +479,30 @@ class AdminPengembalianTest extends TestCase
         // Berkas yang ada tetap diperiksa sebagai gambar
         $this->kirim(self::API."/{$q->id_pemesanan}/pengembalian", $this->bodyTanpaTagihan(['kondisi' => $kondisi]), false, ['ban_velg' => UploadedFile::fake()->create('x.exe', 10)])
             ->assertStatus(422)->assertJsonValidationErrors('foto.ban_velg');
+    }
+
+    public function test_tagihan_tambahan_wajib_punya_catatan_dan_tersimpan_di_pembayaran(): void
+    {
+        $p = $this->berjalan();
+        $url = self::API."/{$p->id_pemesanan}/pengembalian";
+
+        $this->kirim($url, $this->bodyTanpaTagihan(['biaya_tambahan' => [['jenis' => 'biaya_antar', 'nominal' => 40000]]]))
+            ->assertStatus(422)->assertJsonValidationErrors('keterangan_tambahan.biaya_antar');
+        $kondisi = $this->semuaBaik();
+        $kondisi[0] = ['bagian' => 'depan', 'kondisi' => 'lecet', 'biaya' => 50000];
+        $this->kirim($url, $this->bodyTanpaTagihan(['kondisi' => $kondisi]))->assertStatus(422)->assertJsonValidationErrors('keterangan.depan');
+
+        $this->kirim($url, $this->bodyTanpaTagihan(['biaya_tambahan' => [['jenis' => 'biaya_antar', 'keterangan' => 'Di luar area yang ditentukan', 'nominal' => 40000]]]))->assertOk();
+        $this->assertStringContainsString('Biaya antar: Di luar area yang ditentukan', Pembayaran::where('jenis', 'tambahan')->value('catatan'));
+    }
+
+    public function test_detail_menyarankan_unit_perlu_servis_hanya_bila_pengingat_perlu_servis(): void
+    {
+        $p = $this->berjalan();
+        $this->panggil(self::API."/{$p->id_pemesanan}", [], 'GET')->assertJsonPath('data.unit_perlu_servis_awal', false);
+
+        $p->kendaraan->forceFill(['created_at' => now()->subMonths(7)])->saveQuietly(); // lewat jadwal 6 bulan
+        $this->panggil(self::API."/{$p->id_pemesanan}", [], 'GET')->assertJsonPath('data.unit_perlu_servis_awal', true);
     }
 
     public function test_tol_dan_parkir_tidak_lagi_biaya_tambahan(): void
@@ -477,12 +517,12 @@ class AdminPengembalianTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->call('POST', self::API."/{$p->id_pemesanan}/pengembalian/preview", $body + [
-            'kondisi' => $kondisi, 'biaya_tambahan' => ['cuci' => '20000', 'tol' => '50000', 'parkir' => '30000'],
+            'kondisi' => $kondisi, 'biaya_tambahan' => ['cuci' => '20000', 'tol' => '50000', 'parkir' => '30000'], 'keterangan_tambahan' => ['cuci' => 'Kotor'],
         ], [], [], $server)->assertOk()->assertJsonPath('data.ringkasan.biaya_lain', 20000);
 
         $this->app['auth']->forgetGuards();
         $this->call('POST', self::API."/{$p->id_pemesanan}/pengembalian", $body + [
-            'kondisi' => $kondisi, 'biaya_tambahan' => ['cuci' => '20000', 'tol' => '50000', 'parkir' => '30000'],
+            'kondisi' => $kondisi, 'biaya_tambahan' => ['cuci' => '20000', 'tol' => '50000', 'parkir' => '30000'], 'keterangan_tambahan' => ['cuci' => 'Kotor'],
         ], [], [], $server)->assertOk()->assertJsonPath('data.ringkasan.biaya_lain', 20000);
         $this->assertSame(['cuci'], BiayaTambahan::pluck('jenis')->all(), 'Tol dan parkir diabaikan, tidak pernah tercatat');
     }
@@ -524,8 +564,8 @@ class AdminPengembalianTest extends TestCase
         $p = $this->berjalan();
         $km = (int) $p->kendaraan->km_terakhir;
         $kondisi = $this->semuaBaik();
-        $kondisi[0] = ['bagian' => 'depan', 'kondisi' => 'penyok', 'biaya' => 200000];
-        $kondisi[6] = ['bagian' => 'ban_velg', 'kondisi' => 'rusak', 'biaya' => 400000];
+        $kondisi[0] = ['bagian' => 'depan', 'kondisi' => 'penyok', 'biaya' => 200000, 'keterangan' => 'Rusak'];
+        $kondisi[6] = ['bagian' => 'ban_velg', 'kondisi' => 'rusak', 'biaya' => 400000, 'keterangan' => 'Rusak'];
 
         // Galat tak terduga SETELAH foto per bagian ditulis, saat status pesanan menjadi selesai
         Pemesanan::updating(function () {

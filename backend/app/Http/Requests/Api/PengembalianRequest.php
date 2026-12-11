@@ -78,13 +78,14 @@ class PengembalianRequest extends ApiRequest
             $rusak = fn () => $this->tidakBaik($b);
             $aturan["kondisi.{$b}"] = ['required', 'in:'.implode(',', self::KONDISI)];
             $aturan["biaya.{$b}"] = [Rule::requiredIf($rusak), 'nullable', 'integer', 'min:0'];
-            $aturan["keterangan.{$b}"] = ['nullable', 'string', 'max:255'];
+            // Kerusakan masuk tagihan tambahan, jadi wajib ada catatannya
+            $aturan["keterangan.{$b}"] = [Rule::requiredIf($rusak), 'nullable', 'string', 'max:255'];
             // nullable: kolom foto yang dikirim kosong (teks kosong) dianggap tidak dikirim, bukan diperiksa sebagai gambar
             $aturan["foto.{$b}"] = [Rule::requiredIf(fn () => $rusak() && ! $this->preview()), 'nullable', 'image', 'max:5120'];
         }
         foreach (self::JENIS_TAMBAHAN as $j) {
             $aturan["biaya_tambahan.{$j}"] = ['nullable', 'integer', 'min:0'];
-            $aturan["keterangan_tambahan.{$j}"] = ['nullable', 'string', 'max:255'];
+            $aturan["keterangan_tambahan.{$j}"] = [Rule::requiredIf(fn () => (int) $this->input("biaya_tambahan.{$j}") > 0), 'nullable', 'string', 'max:255'];
         }
 
         return $aturan;
@@ -98,9 +99,14 @@ class PengembalianRequest extends ApiRequest
             $pesan["kondisi.{$b}.required"] = "Kondisi bagian {$nama} wajib diisi";
             $pesan["kondisi.{$b}.in"] = "Kondisi bagian {$nama} harus salah satu dari: ".implode(', ', self::KONDISI);
             $pesan["biaya.{$b}.required"] = "Biaya perbaikan bagian {$nama} wajib diisi karena kondisinya tidak baik";
+            $pesan["keterangan.{$b}.required"] = "Catatan kerusakan bagian {$nama} wajib diisi karena kondisinya tidak baik";
             $pesan["foto.{$b}.required"] = "Foto bagian {$nama} wajib diunggah karena kondisinya tidak baik";
             $pesan["foto.{$b}.image"] = "Foto bagian {$nama} harus berupa gambar";
             $pesan["foto.{$b}.max"] = "Foto bagian {$nama} maksimal 5 MB";
+        }
+
+        foreach (self::JENIS_TAMBAHAN as $j) {
+            $pesan["keterangan_tambahan.{$j}.required"] = 'Catatan biaya '.str_replace('_', ' ', $j).' wajib diisi karena biayanya lebih dari 0';
         }
 
         return $pesan;

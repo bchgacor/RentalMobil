@@ -81,7 +81,7 @@ class PemesananBacaTest extends TestCase
             ->assertJsonPath('data.tipe', ['id' => $t->id_tipe, 'nama' => 'Brio'])
             ->assertJsonPath('data.jam_serah', '09:00')
             ->assertJsonPath('data.tgl_kembali', $p->tgl_kembali->toDateString())
-            ->assertJsonPath('data.pembayaran', ['metode' => 'qris', 'status' => 'lunas', 'order_id' => $p->nomor.'-1'])
+            ->assertJsonPath('data.pembayaran', ['metode' => 'qris', 'status' => 'lunas', 'kode_pembayaran' => $p->nomor.'-1'])
             ->assertJsonPath('data.plat_nomor', null)
             ->assertJsonPath('data.aksi', [
                 'bisa_bayar' => false, 'bisa_batalkan' => false, 'bisa_ajukan_pembatalan' => true,
@@ -119,8 +119,10 @@ class PemesananBacaTest extends TestCase
         Pembayaran::create(['id_pemesanan' => $p->id_pemesanan, 'jenis' => 'sewa', 'jumlah' => 600000, 'order_id_midtrans' => $p->nomor.'-2', 'status' => 'gagal']);
 
         $this->ambil(self::API.'/'.$p->id_pemesanan, $token)
-            ->assertJsonPath('data.tagihan_tambahan', ['jumlah' => 250000, 'status' => 'menunggu'])
-            ->assertJsonPath('data.pembayaran.order_id', $p->nomor.'-1');
+            ->assertJsonPath('data.tagihan_tambahan', ['jumlah' => 250000, 'catatan' => null, 'status' => 'menunggu', 'lunas' => false])
+            ->assertJsonPath('data.tagihan_tambahan_belum_lunas', true)
+            ->assertJsonPath('data.label_status_tampilan', 'Selesai, menunggu pelunasan tagihan')
+            ->assertJsonPath('data.pembayaran.kode_pembayaran', $p->nomor.'-1');
     }
 
     public function test_pesanan_orang_lain_tidak_ditemukan_dan_hak_akses(): void

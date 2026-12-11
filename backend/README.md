@@ -79,6 +79,10 @@ Untuk mencoba Midtrans sandbox:
 5. Buka `https://app.sandbox.midtrans.com/snap/v2/vtweb/<snap_token>` untuk membayar, lalu selesaikan di simulator `https://simulator.sandbox.midtrans.com`.
 6. Cek `GET /api/v1/pemesanan/{id}`: status harus `dikonfirmasi`.
 
+`order_id` ke Midtrans berbentuk `PSN-0015-1-k3x9aq` (nomor pesanan, urutan percobaan, akhiran acak 6 karakter; sekitar 20 karakter, batas Midtrans 50). Akhiran mencegah error `order_id has already been taken` bila nomor pesanan berulang setelah `demo:reset`. Nilai lengkap disimpan di `pembayaran.order_id_midtrans` (kolom string 255, tanpa migrasi) dan dipakai webhook, refund, dan pembatalan; order_id lama tanpa akhiran tetap dikenali. Nomor pesanan di aplikasi dan nota tetap `PSN-0015`.
+
+Pelanggan tidak pernah melihat akhiran acak itu: respons API pelanggan, nota, dan teks lain memakai `kode_pembayaran` (`PSN-0015-1`, hasil `Pembayaran::kodeDari()`; order_id lama tanpa akhiran tampil apa adanya). Snap hanya butuh `snap_token`, jadi `order_id` tidak ada di respons pelanggan. Respons admin (`riwayat_pembayaran`, `refund_menunggu`) tetap memuat `order_id` lengkap untuk dicocokkan di dashboard Midtrans, ditambah `kode_pembayaran` di `riwayat_pembayaran`.
+
 Tanpa Midtrans, kirim webhook sendiri. Tanda tangannya `sha512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)`.
 
 ## Tes
@@ -100,6 +104,24 @@ php artisan demo:reset
 Perintah ini menjalankan `migrate:fresh --seed` dan menghapus semua berkas unggahan. Semua data hilang. Perintah meminta konfirmasi, kecuali dengan `--force`.
 
 Perintah ini menolak jalan di production, dan hanya mau jalan di database yang namanya sama dengan `DEMO_RESET_DATABASE` (bawaan `rental_mobil`).
+
+## Saran alamat
+
+`GET /api/v1/tempat/cari?q=...` (khusus user login) mencari di tabel `tempat` (nama jalan dan tempat bernama di Kota Malang, Kabupaten Malang, dan Kota Batu) dengan awalan nama atau awalan kata ("galung" menemukan "Jalan Galunggung", "park" menemukan "Jatim Park"). Hanya bila hasil lokal kurang dari 3 dan `q` minimal 4 karakter, [Nominatim](https://nominatim.openstreetmap.org) dipanggil sebagai cadangan (timeout 3 detik, tanpa ulang, maksimal 1 permintaan per detik untuk seluruh aplikasi; bila gagal, hasil lokal tetap dikirim). 503 `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal sendiri gagal. Batasnya 30 permintaan per menit per akun. Lama tiap pencarian dicatat di log pada level debug (`Pencarian alamat`: `lokal_ms`, `tunggu_ms`, `nominatim_ms`, `total_ms`).
+
+Mengisi data (sekali, lalu saat perlu disegarkan):
+
+```bash
+php artisan tempat:ambil   # butuh jaringan; tulis database/data/tempat.json.gz (tidak menyentuh database)
+php artisan tempat:ambil --ulang   # buang hasil sementara, mulai dari awal
+php artisan tempat:impor   # kosongkan tabel tempat lalu isi dari berkas; aman diulang
+```
+
+`tempat:ambil` bekerja per langkah (wilayah x jalan/tempat, 6 langkah) dengan jeda 10 detik (`--jeda`) dan, bila server sibuk (429/502/503/504), mencoba lagi 3 kali dengan tunggu 15, 30, 60 detik (`--backoff`). Hasil tiap langkah disimpan di `storage/app/tempat-ambil`; bila gagal di tengah, jalankan perintah yang sama untuk melanjutkan tanpa mengulang langkah yang selesai. `--ulang` menghapus hasil sementara dan mulai dari awal. Berkas `tempat.json.gz` hanya ditulis (dan berkas lama baru ditimpa) bila semua langkah berhasil. Bila server publik penuh, isi `OVERPASS_URL` dengan server cadangan, mis. `https://overpass.private.coffee/api/interpreter`.
+
+`tempat:impor` juga dijalankan oleh seeder (`php artisan db:seed`, `demo:reset`) bila berkasnya ada, jadi data kembali setelah reset. Sebelum `tempat:impor`, jalankan `php artisan migrate`. Variabel `.env`: `OVERPASS_URL` (hanya untuk `tempat:ambil`), `NOMINATIM_URL`, `NOMINATIM_KONTAK` (email atau URL kontak, bukan rahasia; dikirim di User-Agent), `NOMINATIM_TIMEOUT` dan `NOMINATIM_CONNECT_TIMEOUT` (detik, bawaan 3 dan 2). Batas wilayah dan ID relasi ada di `config/rental.php`.
+
+**Atribusi data:** (c) para kontributor OpenStreetMap, lisensi [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). Data diambil lewat Overpass API. Tampilan yang memakai data ini harus mencantumkan "(c) OpenStreetMap contributors", dan turunan basis datanya tetap berlisensi ODbL.
 
 ## Tugas terjadwal
 
@@ -134,6 +156,7 @@ Lewat batas dijawab 429 `TERLALU_BANYAK_PERCOBAAN` dengan header `Retry-After`.
 | reset kata sandi       | 5 per menit per IP                       |
 | daftar                 | 10 per jam per IP                        |
 | kirim ulang verifikasi | 3 per jam per email dan IP               |
+| saran alamat           | 30 per menit per akun                    |
 
 ## Catatan untuk production
 

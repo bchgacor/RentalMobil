@@ -671,7 +671,7 @@ paths:
                   batas_pembayaran: "2026-11-13T11:40:00+07:00"
                   midtrans:
                     snap_token: mock-snap-token
-                    order_id: PSN-0015-1
+                    kode_pembayaran: PSN-0015-1
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -791,8 +791,10 @@ paths:
                   pembayaran:
                     metode: qris
                     status: lunas
-                    order_id: PSN-0015-1
+                    kode_pembayaran: PSN-0015-1
                   tagihan_tambahan: null
+                  tagihan_tambahan_belum_lunas: false
+                  label_status_tampilan: Dikonfirmasi
                   jaminan: null
                   hasil_pemeriksaan: null
                   aksi:
@@ -915,6 +917,63 @@ paths:
                 code: LEWAT_BATAS_H1
         "422":
           $ref: "#/components/responses/Validation"
+  /api/v1/tempat/cari:
+    get:
+      tags:
+        - Pemesanan (user)
+      summary: Saran alamat (Malang Raya)
+      description: "Saran alamat Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Hanya user. Sumber utama tabel tempat (jalan dan tempat bernama dari OpenStreetMap, ODbL): nama berawalan q dulu, lalu nama yang punya kata berawalan q; nama lebih pendek lebih dulu; maksimal 5. Bila hasil lokal kurang dari 3 dan q minimal 4 karakter, Nominatim dipakai sebagai cadangan (timeout 3 detik, maksimal 1 panggilan per detik), hasil digabung tanpa duplikat dan di-cache 24 jam per q. Kegagalan cadangan tidak mengubah jawaban. Batas 30 permintaan per menit per akun."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Kata pencarian, 3 sampai 100 karakter
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 100
+          example: alun alun malang
+      responses:
+        "200":
+          description: Daftar saran (bisa kosong)
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: berhasil
+                message: Data berhasil ditemukan
+                data:
+                  - nama: Alun-Alun Malang
+                    alamat: Jalan Merdeka, Kiduldalem, Klojen, Kota Malang
+                    lat: -7.9827
+                    lon: 112.6308
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "429":
+          description: Lebih dari 30 permintaan per menit per akun
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                status: gagal
+                message: Terlalu banyak percobaan, coba lagi nanti
+                code: TERLALU_BANYAK_PERCOBAAN
+        "503":
+          description: Hanya bila pencarian lokal (database) sendiri gagal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                status: gagal
+                message: Pencarian alamat sedang tidak tersedia, coba lagi sebentar lagi
+                code: LAYANAN_PENCARIAN_TIDAK_TERSEDIA
   /api/v1/pemesanan/{id}/nota:
     get:
       tags:
@@ -998,7 +1057,7 @@ paths:
               properties:
                 order_id:
                   type: string
-                  example: PSN-0015-1
+                  example: PSN-0015-1-k3x9aq
                 status_code:
                   type: string
                   example: "200"
@@ -1155,8 +1214,10 @@ paths:
                   pembayaran:
                     metode: qris
                     status: lunas
-                    order_id: PSN-0015-1
+                    kode_pembayaran: PSN-0015-1
                   tagihan_tambahan: null
+                  tagihan_tambahan_belum_lunas: false
+                  label_status_tampilan: Dikonfirmasi
                   jaminan: null
                   hasil_pemeriksaan: null
                   aksi:
@@ -1294,7 +1355,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
-          description: Unit tidak bebas (atau STATUS_TIDAK_VALID)
+          description: Unit tidak bebas, STATUS_TIDAK_VALID, atau SERAH_TERIMA_BELUM_WAKTUNYA (sebelum tanggal mulai, bila RENTAL_BATASI_TANGGAL=true)
           content:
             application/json:
               schema:
@@ -2235,7 +2296,7 @@ paths:
       tags:
         - Admin - Servis
       summary: Pengingat servis berkala per unit
-      description: "Aman, segera (sisa 1000 km atau 30 hari), perlu servis. Patokan: servis selesai terakhir; unit yang belum pernah diservis memakai km_awal + interval km dan tanggal dibuat + 6 bulan (servis_terakhir null)."
+      description: "Aman, segera (sisa 1000 km atau 30 hari), perlu servis, sedang_diservis. Tiap unit memuat label_status dan sedang_disewa (ada pesanan berjalan; informasi saja, tidak memblokir pemesanan baru). Patokan: servis selesai terakhir; unit yang belum pernah diservis memakai km_awal + interval km dan tanggal dibuat + 6 bulan (servis_terakhir null)."
       security:
         - bearerAuth: []
       responses:
@@ -2249,22 +2310,30 @@ paths:
                 data:
                   - id_kendaraan: 3
                     plat_nomor: N 1234 AB
+                    tipe_id: 1
+                    tipe_nama: Avanza
                     km_terakhir: 45800
                     servis_terakhir: "2026-10-05"
                     km_sejak_servis: 1200
                     km_berikutnya: 49600
                     tgl_berikutnya: "2027-04-05"
                     status: aman
+                    label_status: Aman
+                    sedang_disewa: false
                     sisa_km: 3800
                     sisa_hari: 140
                   - id_kendaraan: 4
                     plat_nomor: N 4321 XY
+                    tipe_id: 2
+                    tipe_nama: Brio
                     km_terakhir: 6500
                     servis_terakhir: null
                     km_sejak_servis: 4500
                     km_berikutnya: 7000
                     tgl_berikutnya: "2027-05-18"
                     status: segera
+                    label_status: Segera
+                    sedang_disewa: false
                     sisa_km: 500
                     sisa_hari: 180
         "401":
@@ -2982,10 +3051,6 @@ components:
           type: string
           example: "3573010000000009"
           description: Wajib untuk lepas_kunci
-        odometer_awal:
-          type: integer
-          example: 45800
-          description: Wajib untuk lepas_kunci
         bbm_awal:
           type: string
           enum:
@@ -3264,16 +3329,16 @@ components:
           description: "Nominal rupiah untuk lainnya. Kosong atau 0 berarti tidak ada. Satu isian per jenis."
         keterangan_tambahan[cuci]:
           type: string
-          description: "Opsional, maks 255 karakter."
+          description: "Wajib bila biaya_tambahan[cuci] lebih dari 0, maks 255 karakter."
         keterangan_tambahan[kelengkapan_hilang]:
           type: string
-          description: "Opsional, maks 255 karakter."
+          description: "Wajib bila biaya_tambahan[kelengkapan_hilang] lebih dari 0, maks 255 karakter."
         keterangan_tambahan[biaya_antar]:
           type: string
-          description: "Opsional, maks 255 karakter."
+          description: "Wajib bila biaya_tambahan[biaya_antar] lebih dari 0, maks 255 karakter."
         keterangan_tambahan[lainnya]:
           type: string
-          description: "Opsional, maks 255 karakter."
+          description: "Wajib bila biaya_tambahan[lainnya] lebih dari 0, maks 255 karakter."
         disetujui_penyewa:
           type: boolean
           example: true

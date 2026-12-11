@@ -44,7 +44,6 @@ class SerahTerimaRequest extends ApiRequest
             'foto_kondisi' => ['nullable', 'array', 'max:10'],
             'foto_kondisi.*' => ['image', 'max:5120'],
             'domisili_disesuaikan' => ['nullable', 'in:malang_raya,luar_malang_raya'],
-            'odometer_awal' => [$lepasKunci ? 'required' : 'nullable', 'integer', 'min:0'],
             'bbm_awal' => [$lepasKunci ? 'required' : 'nullable', 'in:'.implode(',', self::BBM)],
             'no_identitas' => [$lepasKunci ? 'required' : 'nullable', 'string', 'max:30'],
         ];

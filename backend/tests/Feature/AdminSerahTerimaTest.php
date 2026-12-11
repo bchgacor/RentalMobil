@@ -64,7 +64,7 @@ class AdminSerahTerimaTest extends TestCase
     private function bodyKunci(int $idUnit, array $ubah = []): array
     {
         return $ubah + [
-            'id_kendaraan' => $idUnit, 'no_identitas' => '3573010000000009', 'odometer_awal' => 45800, 'bbm_awal' => 'penuh',
+            'id_kendaraan' => $idUnit, 'no_identitas' => '3573010000000009', 'bbm_awal' => 'penuh',
             'catatan_kondisi' => 'Ada baret halus di kap',
             'jaminan' => ['dokumen_tambahan' => 'kk'],
         ];
@@ -116,6 +116,7 @@ class AdminSerahTerimaTest extends TestCase
     {
         $p = $this->dikonfirmasi('Kota Malang');
         $unit = $p->tipe->kendaraan()->orderBy('id_kendaraan')->first();
+        $unit->update(['km_terakhir' => 45800]);
 
         $this->serah($p->id_pemesanan, $this->bodyKunci($unit->id_kendaraan))->assertOk()
             ->assertJsonPath('data', ['status' => 'berjalan', 'plat_nomor' => $unit->plat_nomor, 'jaminan_status' => 'ditahan']);
@@ -179,7 +180,7 @@ class AdminSerahTerimaTest extends TestCase
         $u = $p->tipe->kendaraan()->first()->id_kendaraan;
 
         $r = $this->serah($p->id_pemesanan, [], [])->assertStatus(422)->assertJsonPath('code', 'VALIDASI_GAGAL')
-            ->assertJsonValidationErrors(['id_kendaraan', 'no_identitas', 'odometer_awal', 'bbm_awal', 'jaminan.dokumen_tambahan',
+            ->assertJsonValidationErrors(['id_kendaraan', 'no_identitas', 'bbm_awal', 'jaminan.dokumen_tambahan',
                 'foto_jaminan.ktp_asli', 'foto_jaminan.sim_c_asli', 'foto_jaminan.dokumen_tambahan', 'foto_jaminan.motor_stnk']);
         $this->assertSame('Foto KTP asli wajib diunggah', $r->json('errors')['foto_jaminan.ktp_asli'][0]);
         $this->assertSame('Foto SIM C asli wajib diunggah', $r->json('errors')['foto_jaminan.sim_c_asli'][0]);
@@ -370,5 +371,20 @@ class AdminSerahTerimaTest extends TestCase
 
         [, $tokenUser] = $this->buatPelanggan('user@mail.test');
         $this->serah($p->id_pemesanan, $this->bodyKunci($unit->id_kendaraan), null, $tokenUser)->assertForbidden();
+    }
+
+    // ---- batas tanggal operasional (RENTAL_BATASI_TANGGAL) ----
+
+    public function test_serah_terima_sebelum_tanggal_mulai_ditolak_bila_pembatasan_aktif(): void
+    {
+        config(['rental.batasi_tanggal' => true]);
+        $p = $this->dikonfirmasi(); // mulai 5 hari lagi
+        $u = $p->tipe->kendaraan()->first()->id_kendaraan;
+
+        $this->serah($p->id_pemesanan, $this->bodyKunci($u))->assertStatus(409)->assertJsonPath('code', 'SERAH_TERIMA_BELUM_WAKTUNYA');
+        $this->assertSame('dikonfirmasi', $p->fresh()->status);
+
+        config(['rental.batasi_tanggal' => false]);
+        $this->serah($p->id_pemesanan, $this->bodyKunci($u))->assertOk();
     }
 }

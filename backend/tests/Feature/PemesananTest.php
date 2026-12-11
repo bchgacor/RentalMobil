@@ -91,11 +91,12 @@ class PemesananTest extends TestCase
             ->assertJsonPath('data.status', 'menunggu_pembayaran')
             ->assertJsonPath('data.total_biaya', 350000 * 3)
             ->assertJsonPath('data.tgl_kembali', now()->addDays(7)->toDateString())
-            ->assertJsonStructure(['data' => ['id', 'nomor', 'batas_pembayaran', 'midtrans' => ['snap_token', 'order_id']]]);
+            ->assertJsonStructure(['data' => ['id', 'nomor', 'batas_pembayaran', 'midtrans' => ['snap_token', 'kode_pembayaran']]]);
 
         $id = $r->json('data.id');
         $this->assertSame(sprintf('PSN-%04d', $id), $r->json('data.nomor'));
-        $this->assertSame(sprintf('PSN-%04d-1', $id), $r->json('data.midtrans.order_id'));
+        $this->assertSame(sprintf('PSN-%04d-1', $id), $r->json('data.midtrans.kode_pembayaran'));
+        $this->assertNull($r->json('data.midtrans.order_id'));
         $this->assertStringEndsWith('+07:00', $r->json('data.batas_pembayaran'));
 
         $p = Pemesanan::findOrFail($id);

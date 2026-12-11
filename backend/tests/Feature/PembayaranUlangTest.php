@@ -27,19 +27,20 @@ class PembayaranUlangTest extends TestCase
         $p = $this->buatPesanan($budi, $this->buatTipe(), ['batas_pembayaran' => now()->addMinutes(20)]);
 
         $r = $this->bayar($p->id_pemesanan, $token)->assertOk()
-            ->assertJsonPath('data.snap_token', 'snap-palsu-'.$p->nomor.'-2')
+            ->assertJsonPath('data.snap_token', 'snap-palsu-'.$r2 = app(PembayaranGateway::class)->transaksiDibuat[0]['orderId'])
             ->assertJsonPath('data.batas_pembayaran', $p->fresh()->batas_pembayaran->toIso8601String());
         $this->assertStringEndsWith('+07:00', $r->json('data.batas_pembayaran'));
 
-        $this->assertSame(
-            [$p->nomor.'-1', $p->nomor.'-2'],
-            Pembayaran::where('id_pemesanan', $p->id_pemesanan)->orderBy('id_pembayaran')->pluck('order_id_midtrans')->all()
-        );
+        $ids = Pembayaran::where('id_pemesanan', $p->id_pemesanan)->orderBy('id_pembayaran')->pluck('order_id_midtrans')->all();
+        $this->assertSame($p->nomor.'-1', $ids[0]); // dibuat langsung oleh helper tes, format lama
+        $this->assertMatchesRegularExpression('/^'.$p->nomor.'-2-[a-z0-9]{6}$/', $ids[1]);
+        $this->assertSame($ids[1], $r2);
         $this->assertSame(['menunggu', 'menunggu'], Pembayaran::pluck('status')->all());
         $this->assertSame(20, app(PembayaranGateway::class)->transaksiDibuat[0]['kedaluwarsaMenit']);
 
         // Tombol ditekan lagi: percobaan ketiga
-        $this->bayar($p->id_pemesanan, $token)->assertOk()->assertJsonPath('data.snap_token', 'snap-palsu-'.$p->nomor.'-3');
+        $this->bayar($p->id_pemesanan, $token)->assertOk()->assertJsonPath('data.snap_token', 'snap-palsu-'.app(PembayaranGateway::class)->transaksiDibuat[1]['orderId']);
+        $this->assertStringStartsWith($p->nomor.'-3-', app(PembayaranGateway::class)->transaksiDibuat[1]['orderId']);
     }
 
     public function test_lewat_batas_atau_sudah_dibatalkan_karena_kedaluwarsa_ditolak(): void
@@ -86,6 +87,7 @@ class PembayaranUlangTest extends TestCase
         $this->assertSame(['menunggu', 'gagal'], Pembayaran::orderBy('id_pembayaran')->pluck('status')->all());
 
         app(PembayaranGateway::class)->gagalBuat = false;
-        $this->bayar($p->id_pemesanan, $token)->assertOk()->assertJsonPath('data.snap_token', 'snap-palsu-'.$p->nomor.'-3');
+        $this->bayar($p->id_pemesanan, $token)->assertOk()->assertJsonPath('data.snap_token', 'snap-palsu-'.app(PembayaranGateway::class)->transaksiDibuat[0]['orderId']);
+        $this->assertStringStartsWith($p->nomor.'-3-', app(PembayaranGateway::class)->transaksiDibuat[0]['orderId']);
     }
 }

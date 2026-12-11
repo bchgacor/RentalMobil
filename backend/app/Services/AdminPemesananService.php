@@ -82,6 +82,9 @@ class AdminPemesananService
                 if ($pemesanan->status !== 'dikonfirmasi') {
                     throw new ApiException('Status pesanan tidak valid untuk serah terima', 'STATUS_TIDAK_VALID');
                 }
+                if (config('rental.batasi_tanggal') && now()->toDateString() < $pemesanan->tgl_mulai->toDateString()) {
+                    throw new ApiException('Serah terima baru bisa dilakukan pada atau setelah tanggal mulai sewa ('.$pemesanan->tgl_mulai->toDateString().')', 'SERAH_TERIMA_BELUM_WAKTUNYA');
+                }
                 if (! $unit || (int) $unit->id_tipe !== (int) $pemesanan->id_tipe) {
                     throw ValidationException::withMessages(['id_kendaraan' => ['Unit bukan dari tipe yang dipesan']]);
                 }
@@ -100,10 +103,11 @@ class AdminPemesananService
                     );
                 }
 
+                // odometer awal otomatis dari odometer terakhir unit
                 $serah = SerahTerima::create([
                     'id_pemesanan' => $id, 'id_kendaraan' => $unit->id_kendaraan, 'id_admin' => $admin->id_akun,
                     'tgl_serah' => now(),
-                    'odometer_awal' => $d['odometer_awal'] ?? null, 'bbm_awal' => $d['bbm_awal'] ?? null,
+                    'odometer_awal' => $unit->km_terakhir, 'bbm_awal' => $d['bbm_awal'] ?? null,
                     'catatan_kondisi' => $d['catatan_kondisi'] ?? null,
                 ]);
 
@@ -233,6 +237,7 @@ class AdminPemesananService
                     $langsung = in_array($d['status_pembayaran_tagihan'] ?? 'belum_dibayar', ['tunai', 'transfer'], true);
                     Pembayaran::create([
                         'id_pemesanan' => $id, 'jenis' => 'tambahan', 'jumlah' => $tagihan,
+                        'catatan' => $this->catatanTagihan($ringkasan, $d),
                         'metode' => $langsung ? $d['status_pembayaran_tagihan'] : null,
                         'status' => $langsung ? 'lunas' : 'menunggu', 'tgl_bayar' => $langsung ? now() : null,
                     ]);
@@ -282,11 +287,36 @@ class AdminPemesananService
         }
     }
 
+    /** Jenis dan catatan tiap komponen tagihan, satu baris per komponen. Setiap komponen > 0 selalu punya catatan (divalidasi di request). */
+    private function catatanTagihan(array $ringkasan, array $d): string
+    {
+        $baris = [];
+        if ($ringkasan['denda_keterlambatan'] > 0) {
+            $baris[] = "Denda keterlambatan: {$ringkasan['hari_terlambat']} hari";
+        }
+        if ($ringkasan['kekurangan_bbm'] > 0) {
+            $baris[] = 'Kekurangan BBM';
+        }
+        foreach ($d['kondisi'] as $k) {
+            if ($k['kondisi'] !== 'baik' && (int) $k['biaya'] > 0) {
+                $baris[] = 'Kerusakan '.str_replace('_', ' ', $k['bagian']).": {$k['keterangan']}";
+            }
+        }
+        foreach ($d['biaya_tambahan'] ?? [] as $b) {
+            $baris[] = ucfirst(str_replace('_', ' ', $b['jenis'])).": {$b['keterangan']}";
+        }
+
+        return implode("\n", $baris);
+    }
+
     /** Status, tanggal aktual, dan odometer: pemeriksaan yang butuh data pesanan. */
     private function periksaPengembalian(Pemesanan $p, array $d): void
     {
         if ($p->status !== 'berjalan') {
             throw new ApiException('Hanya pesanan berjalan yang bisa diselesaikan', 'STATUS_TIDAK_VALID');
+        }
+        if (config('rental.batasi_tanggal') && now()->toDateString() < $p->tgl_kembali->toDateString()) {
+            throw new ApiException('Pesanan baru bisa diselesaikan pada atau setelah tanggal selesai sewa ('.$p->tgl_kembali->toDateString().')', 'PENYELESAIAN_BELUM_WAKTUNYA');
         }
         if ($d['tgl_kembali'] < $p->tgl_mulai->toDateString()) {
             throw ValidationException::withMessages(['tgl_kembali' => ['Tanggal kembali tidak boleh sebelum tanggal mulai sewa']]);

@@ -37,7 +37,7 @@ class DokumenPdfService
             'jamSerah' => substr((string) $p->jam_serah, 0, 5), 'lokasi' => $lokasi,
             'tarifPerHari' => $p->tarifPerHari(), 'total' => (int) $p->total_biaya,
             'pembayaran' => [
-                'status' => $bayar?->status ?? '-', 'metode' => $bayar?->metode, 'order_id' => $bayar?->order_id_midtrans,
+                'status' => $bayar?->status ?? '-', 'metode' => $bayar?->metode, 'kode_pembayaran' => $bayar?->kode_pembayaran,
                 'tgl_bayar' => $bayar?->tgl_bayar?->format('Y-m-d H:i'),
             ],
             'tagihanTambahan' => $tambahan ? ['jumlah' => $tambahan->jumlah, 'status' => $tambahan->status] : null,

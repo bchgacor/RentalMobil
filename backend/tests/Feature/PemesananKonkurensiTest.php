@@ -70,7 +70,7 @@ class PemesananKonkurensiTest extends TestCase
         $this->assertSame([201, 201], collect($hasil)->pluck('status')->values()->all(), json_encode($hasil));
         $this->assertSame(2, Pemesanan::where('id_tipe', $tipe->id_tipe)->count());
         $this->assertSame(2, Pembayaran::count());
-        $this->assertCount(2, collect($hasil)->pluck('body.data.midtrans.order_id')->unique());
+        $this->assertCount(2, collect($hasil)->pluck('body.data.midtrans.kode_pembayaran')->unique());
     }
 
     /**
@@ -266,7 +266,7 @@ class PemesananKonkurensiTest extends TestCase
         file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
 
         return ['method' => 'POST', 'uri' => "/api/v1/admin/pemesanan/{$idPemesanan}/serah-terima", 'token' => $token, 'body' => [
-            'id_kendaraan' => $idUnit, 'no_identitas' => '3573010000000009', 'odometer_awal' => 45800, 'bbm_awal' => 'penuh',
+            'id_kendaraan' => $idUnit, 'no_identitas' => '3573010000000009', 'bbm_awal' => 'penuh',
             'jaminan' => ['dokumen_tambahan' => 'kk'],
         ], 'files' => ['foto_jaminan' => [
             'ktp_asli' => $png, 'sim_c_asli' => $png, 'dokumen_tambahan' => $png, 'motor_stnk' => $png,
@@ -331,6 +331,7 @@ class PemesananKonkurensiTest extends TestCase
             'MAIL_MAILER' => 'array',
             'QUEUE_CONNECTION' => 'sync',
             'PEMBAYARAN_GATEWAY' => 'palsu',
+            'RENTAL_BATASI_TANGGAL' => 'false',
             'MIDTRANS_SERVER_KEY' => (string) config('midtrans.server_key'),
         ]);
         $perintah = [PHP_BINARY, base_path('tests/Support/kirim_request.php'), $berkas, sprintf('%.6F', $mulai)];

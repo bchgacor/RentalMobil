@@ -32,7 +32,7 @@ class PemesananUserResource extends JsonResource
             'durasi' => $this->durasi,
             'total_biaya' => $this->total_biaya,
             'aksi_utama' => $this->aksiUtama(),
-        ];
+        ] + $this->ringkasTagihan();
         if (! $this->lengkap) {
             return $ringkas;
         }
@@ -41,7 +41,6 @@ class PemesananUserResource extends JsonResource
         // Yang sudah dibayar didahulukan; selain itu percobaan terbaru
         $bayar = $sewa->whereIn('status', ['lunas', 'dikembalikan'])->sortByDesc('id_pembayaran')->first()
             ?? $sewa->sortByDesc('id_pembayaran')->first();
-        $tambahan = $this->pembayaran->where('jenis', 'tambahan')->sortByDesc('id_pembayaran')->first();
 
         return [
             'id' => $ringkas['id'],
@@ -60,8 +59,10 @@ class PemesananUserResource extends JsonResource
             'total_biaya' => $this->total_biaya,
             // Plat baru terlihat saat berjalan atau sesudahnya
             'plat_nomor' => in_array($this->status, ['berjalan', 'selesai'], true) ? $this->kendaraan?->plat_nomor : null,
-            'pembayaran' => $bayar ? ['metode' => $bayar->metode, 'status' => $bayar->status, 'order_id' => $bayar->order_id_midtrans] : null,
-            'tagihan_tambahan' => $tambahan ? ['jumlah' => $tambahan->jumlah, 'status' => $tambahan->status] : null,
+            'pembayaran' => $bayar ? ['metode' => $bayar->metode, 'status' => $bayar->status, 'kode_pembayaran' => $bayar->kode_pembayaran] : null,
+            'tagihan_tambahan' => $ringkas['tagihan_tambahan'],
+            'tagihan_tambahan_belum_lunas' => $ringkas['tagihan_tambahan_belum_lunas'],
+            'label_status_tampilan' => $ringkas['label_status_tampilan'],
             'jaminan' => null,            // diisi saat serah terima dan pengembalian dikerjakan
             'hasil_pemeriksaan' => null,  // idem
             'aksi' => $this->aksiUser(),

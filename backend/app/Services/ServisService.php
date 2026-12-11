@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ServisService
 {
+    private const LABEL_PENGINGAT = ['sedang_diservis' => 'Sedang diservis', 'perlu_servis' => 'Perlu servis', 'segera' => 'Segera', 'aman' => 'Aman'];
+
     public function __construct(private KendaraanAdminService $kendaraan) {}
 
     public function intervalKm(): int
@@ -178,8 +180,10 @@ class ServisService
         $unit = $s->kendaraan;
         $dasar = [
             'id' => $s->id_perawatan, 'id_kendaraan' => $s->id_kendaraan, 'plat_nomor' => $unit->plat_nomor,
+            'tipe_id' => $unit->id_tipe, 'tipe_nama' => $unit->tipe->nama,
             'unit' => trim("{$unit->tipe->nama} {$unit->plat_nomor}"), 'tgl_perawatan' => $s->tgl_perawatan->toDateString(),
             'jenis_servis' => $s->jenis_servis, 'tingkat_servis' => $s->tingkat_servis, 'bengkel' => $s->bengkel,
+            'catatan' => $s->catatan,
             'asal_pesanan' => $s->pemesananAsal?->nomor, // servis dari pengembalian memuat nomor pesanan asalnya
         ];
         if (! $riwayat) {
@@ -201,14 +205,14 @@ class ServisService
      * bila sisa km <= 1000 atau sisa hari <= 30; aman selain itu. Patokan: servis selesai terakhir; bila unit belum
      * pernah diservis, km_berikutnya = km_awal + interval km dan tgl_berikutnya = tanggal unit dibuat + interval bulan.
      */
-    public function statusUnit(): array
+    public function statusUnit(?int $idKendaraan = null): array
     {
         $terakhir = Perawatan::query()->where('status', 'selesai')->orderBy('id_perawatan')->get()->keyBy('id_kendaraan');
         $hariIni = now()->startOfDay();
 
-        return Kendaraan::query()->with('tipe:id_tipe,nama')->orderBy('plat_nomor')->get()->map(function ($u) use ($terakhir, $hariIni) {
-            $dasar = ['id_kendaraan' => $u->id_kendaraan, 'plat_nomor' => $u->plat_nomor, 'unit' => trim("{$u->tipe->nama} {$u->plat_nomor}"),
-                'status_unit' => $u->status, 'km_terakhir' => $u->km_terakhir];
+        return Kendaraan::query()->with('tipe:id_tipe,nama')->when($idKendaraan, fn ($q) => $q->where('id_kendaraan', $idKendaraan))->orderBy('plat_nomor')->get()->map(function ($u) use ($terakhir, $hariIni) {
+            $dasar = ['id_kendaraan' => $u->id_kendaraan, 'plat_nomor' => $u->plat_nomor, 'tipe_id' => $u->id_tipe, 'tipe_nama' => $u->tipe->nama, 'unit' => trim("{$u->tipe->nama} {$u->plat_nomor}"),
+                'status_unit' => $u->status, 'sedang_disewa' => $u->sedangDisewa(), 'km_terakhir' => $u->km_terakhir];
             $s = $terakhir->get($u->id_kendaraan);
             $kmAwal = (int) ($u->km_awal ?? $u->km_terakhir);
             $kmBerikutnya = $s ? (int) $s->km_berikutnya : $kmAwal + $this->intervalKm();
@@ -217,6 +221,7 @@ class ServisService
             $sisaKm = $kmBerikutnya - (int) $u->km_terakhir;
             $sisaHari = $tglBerikutnya ? (int) round($hariIni->diffInDays($tglBerikutnya->copy()->startOfDay(), false)) : null;
             $status = match (true) {
+                $u->status === 'dalam_perawatan' => 'sedang_diservis', // sedang di bengkel: tidak ada pengingat lagi
                 $sisaKm <= 0 || ($sisaHari !== null && $sisaHari <= 0) => 'perlu_servis',
                 $sisaKm <= 1000 || ($sisaHari !== null && $sisaHari <= 30) => 'segera',
                 default => 'aman',
@@ -226,7 +231,7 @@ class ServisService
                 'servis_terakhir' => $s?->tgl_perawatan->toDateString(),
                 'km_sejak_servis' => (int) $u->km_terakhir - ($s ? (int) $s->km_saat_ini : $kmAwal),
                 'km_berikutnya' => $kmBerikutnya, 'tgl_berikutnya' => $tglBerikutnya?->toDateString(),
-                'status' => $status, 'sisa_km' => $sisaKm, 'sisa_hari' => $sisaHari,
+                'status' => $status, 'label_status' => self::LABEL_PENGINGAT[$status], 'sisa_km' => $sisaKm, 'sisa_hari' => $sisaHari,
             ];
         })->values()->all();
     }
