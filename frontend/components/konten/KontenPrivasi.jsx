@@ -1,7 +1,9 @@
+import PreloadHero from "@/components/PreloadHero";
 // Isi halaman yang sama untuk pengunjung (base "") dan pelanggan (base "/user").
 export default function KontenPrivasi({ base = "" }) {
   return (
     <>
+      <PreloadHero />
       <section className="hero banner">
         <h1>
           {"KEBIJAKAN "}
