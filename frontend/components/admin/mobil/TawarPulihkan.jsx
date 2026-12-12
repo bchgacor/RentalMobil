@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 
 /** Tombol Simpan: periksa isian dulu, baru buka pop-up "Data sudah benar?". */
@@ -31,7 +32,7 @@ export default function TawarPulihkan({ galat, jenis }) {
     <p>
       <span className="abu kecil">{galat.message} </span>
       <button type="button" className="btn garis sm" onClick={pulihkan} disabled={sibuk}>
-        {sibuk ? "Memulihkan..." : `Pulihkan ${jenis} lama`}
+        <ArrowCounterClockwise size={16} aria-hidden="true" /> {sibuk ? "Memulihkan..." : `Pulihkan ${jenis} lama`}
       </button>
       {gagal && <span className="hint galat-kolom">{gagal}</span>}
     </p>
