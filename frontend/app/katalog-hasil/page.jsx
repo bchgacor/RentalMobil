@@ -3,11 +3,13 @@ import Halaman from "@/components/Halaman";
 import FormCari from "@/components/katalog/FormCari";
 import HasilKatalog from "@/components/katalog/HasilKatalog";
 
+import PreloadHero from "@/components/PreloadHero";
 export const metadata = { title: "Hasil Pencarian Mobil" };
 
 export default function HalamanKatalogHasil() {
   return (
     <Halaman aktif="katalog" gaya={["katalog"]}>
+      <PreloadHero />
       <section className="hero banner">
         <h1>
           {"KATALOG "}
