@@ -1,5 +1,6 @@
 "use client";
 
+import { SignOut } from "@phosphor-icons/react";
 import { useSesi } from "@/components/sesi/SesiProvider";
 
 // Tombol Keluar admin: memanggil POST /auth/logout lalu kembali ke halaman login.
@@ -14,7 +15,8 @@ export default function TombolKeluar({ className }) {
         keluar();
       }}
     >
-      Keluar
+      <SignOut size={18} aria-hidden="true" />
+      <span>Keluar</span>
     </a>
   );
 }
