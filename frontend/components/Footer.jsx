@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstagramLogo, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 
 const WA = "https://wa.me/6281234567890";
 
@@ -9,7 +10,7 @@ export default function Footer() {
       <div className="footer-isi">
         <div className="footer-brand">
           <Link className="footer-logo" href={base || "/"}>
-            <img src="/img/gantengnyo.png" alt="Logo GantengnyaJatim Group" />
+            <img src="/img/gantengnyo.png" alt="Logo GantengnyaJatim Group" width="535" height="466" loading="lazy" />
             <span>GANTENGNYAJATIMGROUP</span>
           </Link>
           <p>
@@ -18,10 +19,10 @@ export default function Footer() {
           </p>
           <div className="footer-sosial">
             <a href={WA} aria-label="WhatsApp">
-              <img src="/img/ikon-wa.png" alt="WhatsApp" />
+              <WhatsappLogo weight="fill" aria-hidden="true" />
             </a>{" "}
             <a href="https://www.instagram.com/" aria-label="Instagram">
-              <img src="/img/ig.png" alt="Instagram" />
+              <InstagramLogo weight="fill" aria-hidden="true" />
             </a>
           </div>
         </div>
