@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowCounterClockwise, Trash } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { tanggal } from "@/lib/format";
 import { useMuat } from "@/lib/useMuat";
@@ -60,12 +61,12 @@ export default function Sampah() {
         <span className="kecil abu">{ket}</span>
       ) : (
         <button type="button" className="btn sm" disabled={sibuk} onClick={() => pulihkan(jenis, id, nama)}>
-          Pulihkan
+          <ArrowCounterClockwise size={16} aria-hidden="true" /> Pulihkan
         </button>
       )}{" "}
       {boleh && (
         <button type="button" className="tautan" onClick={() => hapusPermanen(jenis, id, nama, teks)}>
-          Hapus permanen
+          <Trash size={16} aria-hidden="true" /> Hapus permanen
         </button>
       )}
     </td>
