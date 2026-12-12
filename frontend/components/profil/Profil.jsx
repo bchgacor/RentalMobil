@@ -10,6 +10,7 @@ import { useMuat } from "@/lib/useMuat";
 import Modal from "@/components/Modal";
 import FieldDomisili from "@/components/akun/FieldDomisili";
 import FieldSandi from "@/components/akun/FieldSandi";
+import InputSandi from "@/components/akun/InputSandi";
 import { AlertGalat, GalatKolom, tandai } from "@/components/ui/Galat";
 
 const MALANG_RAYA = ["kota malang", "kabupaten malang", "kota batu"];
@@ -211,10 +212,9 @@ function FormSandi() {
         <AlertGalat galat={galat} />
         <div className="field">
           <label htmlFor="lama">Kata sandi lama</label>
-          <input
+          <InputSandi
             id="lama"
             name="password_lama"
-            type="password"
             required
             autoComplete="current-password"
             {...tandai(galat, "password_lama")}
