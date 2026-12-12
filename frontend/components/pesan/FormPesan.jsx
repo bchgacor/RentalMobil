@@ -10,7 +10,6 @@ import { useKirim } from "@/lib/useKirim";
 import { useKlien } from "@/lib/useKlien";
 import { useSesi } from "@/components/sesi/SesiProvider";
 import { AlertGalat, GalatKolom, tandai } from "@/components/ui/Galat";
-import InputAlamat from "@/components/ui/InputAlamat";
 import Galeri from "./Galeri";
 
 const MALANG_RAYA = ["kota malang", "kabupaten malang", "kota batu"];
@@ -393,10 +392,9 @@ function IsiFormPesan() {
             <>
               <div className="field">
                 <label htmlFor="tujuan">Tujuan perjalanan</label>
-                <InputAlamat
+                <input
                   id="tujuan"
                   name="tujuan"
-                  banyak
                   type="text"
                   maxLength={1000}
                   required
@@ -426,7 +424,7 @@ function IsiFormPesan() {
           {(jenis === "dengan_sopir" || metode === "diantar") && (
             <div className="field">
               <label htmlFor="lokasi">{jenis === "dengan_sopir" ? "Lokasi jemput" : "Alamat pengantaran"}</label>
-              <InputAlamat
+              <input
                 id="lokasi"
                 name="lokasi_jemput"
                 type="text"
@@ -435,6 +433,7 @@ function IsiFormPesan() {
                 placeholder="Alamat lengkap"
                 {...tandai(galat, "lokasi_jemput")}
               />
+              <p className="hint">Tulis alamat lengkap: nama jalan, nomor, RT/RW, kelurahan, dan kecamatan.</p>
               <GalatKolom galat={galat} nama="lokasi_jemput" />
             </div>
           )}
