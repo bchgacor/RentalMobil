@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import Halaman from "@/components/Halaman";
 import DetailPesanan from "@/components/pesanan/DetailPesanan";
 
+import PreloadHero from "@/components/PreloadHero";
 export const metadata = { title: "Detail Pesanan" };
 
 export default function HalamanDetailPesanan() {
   return (
     <Halaman aktif="riwayat" gaya={["riwayat"]} akses="user">
+      <PreloadHero />
       <section className="hero banner">
         <h1>
           DETAIL <span>PESANAN</span>
