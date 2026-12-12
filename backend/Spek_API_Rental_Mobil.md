@@ -52,7 +52,6 @@ Dokumen ini menggantikan `openapi.yaml` dan `mock-server.php` yang lama. Keduany
 | `/auth/logout`, `/me`, `/profil`, `/profil/password` | - | Ya | Ya |
 | `/katalog/*`, `/info` | Ya | Ya | Ya |
 | `/pemesanan/*` | - | Ya (milik sendiri) | - |
-| `/tempat/cari` | - | Ya | - |
 | `/admin/*` | - | - | Ya |
 | `/webhook/midtrans` | Midtrans (tanda tangan) | - | - |
 
@@ -148,11 +147,6 @@ Query yang sama (opsional). **200:** detail tipe, tarif, sampai 3 foto, spesifik
 **200:** `{"data": {"jam_operasional": "07.00-21.00", "alamat": "...", "telepon": "...", "email": "...", "batas_antar_gratis": "Tlogomas"}}`.
 
 ## 6. User: pemesanan
-
-### GET `/tempat/cari` (user)
-Saran alamat untuk isian lokasi antar-jemput di Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Sumber hanya tabel `tempat` (jalan dan tempat bernama dari OpenStreetMap, ODbL; diisi dengan `tempat:ambil` dan `tempat:impor`). Urutan hasil: nama berawalan `q` dulu, lalu nama yang punya kata berawalan `q` (mis. `park` menemukan "Jatim Park"; `galung` menemukan "Jalan Galunggung"); jalan dan tempat bercampur, nama lebih pendek lebih dulu. Tidak ada layanan luar yang dipanggil.
-
-Query: `q` wajib, 3 sampai 100 karakter. **200** `data`: maksimal 5 objek `{nama, alamat, lat, lon}` (bisa kosong). **422** `q` kosong, kurang dari 3, atau lebih dari 100 karakter. **429** lebih dari 30 permintaan per menit per akun. **503** `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal (database) sendiri gagal.
 
 ### POST `/pemesanan`
 Membuat pesanan berstatus `menunggu_pembayaran` dan transaksi Midtrans.

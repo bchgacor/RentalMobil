@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\KatalogController;
 use App\Http\Controllers\Api\PemesananController;
 use App\Http\Controllers\Api\ProfilController;
-use App\Http\Controllers\Api\TempatController;
 use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +43,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/profil', [ProfilController::class, 'update']); // multipart saja, foto opsional
 
         Route::middleware('peran:user')->group(function () {
-            Route::get('/tempat/cari', [TempatController::class, 'cari'])->middleware('throttle:tempat-cari');
             Route::post('/pemesanan', [PemesananController::class, 'store']);
             Route::get('/pemesanan', [PemesananController::class, 'index']);
             Route::get('/pemesanan/{id}', [PemesananController::class, 'show'])->whereNumber('id');

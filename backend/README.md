@@ -105,24 +105,6 @@ Perintah ini menjalankan `migrate:fresh --seed` dan menghapus semua berkas ungga
 
 Perintah ini menolak jalan di production, dan hanya mau jalan di database yang namanya sama dengan `DEMO_RESET_DATABASE` (bawaan `rental_mobil`).
 
-## Saran alamat
-
-`GET /api/v1/tempat/cari?q=...` (khusus user login) mencari di tabel `tempat` (nama jalan dan tempat bernama di Kota Malang, Kabupaten Malang, dan Kota Batu) dengan awalan nama atau awalan kata ("galung" menemukan "Jalan Galunggung", "park" menemukan "Jatim Park"). Tidak ada layanan luar yang dipanggil saat mencari; data tempat berasal dari OpenStreetMap (© para kontributor OpenStreetMap, ODbL). 503 `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal sendiri gagal. Batasnya 30 permintaan per menit per akun.
-
-Mengisi data (sekali, lalu saat perlu disegarkan):
-
-```bash
-php artisan tempat:ambil   # butuh jaringan; tulis database/data/tempat.json.gz (tidak menyentuh database)
-php artisan tempat:ambil --ulang   # buang hasil sementara, mulai dari awal
-php artisan tempat:impor   # kosongkan tabel tempat lalu isi dari berkas; aman diulang
-```
-
-`tempat:ambil` bekerja per langkah (wilayah x jalan/tempat, 6 langkah) dengan jeda 10 detik (`--jeda`) dan, bila server sibuk (429/502/503/504), mencoba lagi 3 kali dengan tunggu 15, 30, 60 detik (`--backoff`). Hasil tiap langkah disimpan di `storage/app/tempat-ambil`; bila gagal di tengah, jalankan perintah yang sama untuk melanjutkan tanpa mengulang langkah yang selesai. `--ulang` menghapus hasil sementara dan mulai dari awal. Berkas `tempat.json.gz` hanya ditulis (dan berkas lama baru ditimpa) bila semua langkah berhasil. Bila server publik penuh, isi `OVERPASS_URL` dengan server cadangan, mis. `https://overpass.private.coffee/api/interpreter`.
-
-`tempat:impor` juga dijalankan oleh seeder (`php artisan db:seed`, `demo:reset`) bila berkasnya ada, jadi data kembali setelah reset. Sebelum `tempat:impor`, jalankan `php artisan migrate`. Variabel `.env`: `OVERPASS_URL` (hanya untuk `tempat:ambil`). Batas wilayah dan ID relasi ada di `config/rental.php`.
-
-**Atribusi data:** (c) para kontributor OpenStreetMap, lisensi [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). Data diambil lewat Overpass API. Tampilan yang memakai data ini harus mencantumkan "(c) OpenStreetMap contributors", dan turunan basis datanya tetap berlisensi ODbL.
-
 ## Tugas terjadwal
 
 | Perintah                          | Jadwal        | Fungsi                                                    |
@@ -156,7 +138,6 @@ Lewat batas dijawab 429 `TERLALU_BANYAK_PERCOBAAN` dengan header `Retry-After`.
 | reset kata sandi       | 5 per menit per IP                       |
 | daftar                 | 10 per jam per IP                        |
 | kirim ulang verifikasi | 3 per jam per email dan IP               |
-| saran alamat           | 30 per menit per akun                    |
 
 ## Catatan untuk production
 

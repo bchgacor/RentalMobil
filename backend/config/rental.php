@@ -53,15 +53,4 @@ return [
     // Interval servis bawaan (km); nilai aktif ada di tabel pengaturan
     'interval_km' => 5000,
     'interval_bulan' => 6,
-
-    // Saran alamat (GET /tempat/cari): sumber utama tabel tempat (database/data/tempat.json.gz, php artisan tempat:ambil lalu
-    // tempat:impor).
-    // Data dari OpenStreetMap (c) para kontributor OpenStreetMap, lisensi ODbL, diambil lewat Overpass API.
-    // wilayah = ID relasi administrasi OSM (terverifikasi lewat Overpass 2026-12-08: name, admin_level=5, boundary=administrative).
-    'tempat' => [
-        'berkas' => database_path('data/tempat.json.gz'),
-        'overpass_url' => env('OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
-        'wilayah' => ['Kota Malang' => 9674151, 'Kota Batu' => 9674153, 'Kabupaten Malang' => 9674152],
-        'jumlah' => 5,
-    ],
 ];

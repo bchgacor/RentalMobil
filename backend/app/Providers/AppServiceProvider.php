@@ -56,7 +56,5 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('reset-password', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
         // Kirim ulang verifikasi: 3 per jam per email dan IP (email bukan teks: per IP saja)
         RateLimiter::for('kirim-ulang', fn (Request $r) => Limit::perHour(3)->by($email($r).'|'.$r->ip()));
-        // Saran alamat: 30 per menit per akun
-        RateLimiter::for('tempat-cari', fn (Request $r) => Limit::perMinute(30)->by('akun:'.$r->user()->id_akun));
     }
 }
