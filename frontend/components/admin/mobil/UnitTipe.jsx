@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Trash } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { useMuat } from "@/lib/useMuat";
 import { useKonfirmasi } from "@/components/admin/Konfirmasi";
@@ -133,7 +134,7 @@ export default function UnitTipe({ idTipe }) {
                         <>
                           {" · "}
                           <button type="button" className="tautan" onClick={() => hapusUnit(u)}>
-                            Hapus
+                            <Trash size={16} aria-hidden="true" /> Hapus
                           </button>
                         </>
                       )}
