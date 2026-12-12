@@ -19,7 +19,7 @@ export default function Navbar({ aktif }) {
   return (
     <nav className="nav">
       <Link className="logo" href="/">
-        <img src="/img/logo.png" alt="Logo GantengnyaJatim Group" /> GANTENGNYAJATIMGROUP
+        <img src="/img/logo.png" alt="Logo GantengnyaJatim Group" width="83" height="79" /> GANTENGNYAJATIMGROUP
       </Link>
       <input type="checkbox" id="burger-cek" className="burger-cek" aria-hidden="true" />
       <label className="burger" htmlFor="burger-cek" aria-label="Buka menu">
