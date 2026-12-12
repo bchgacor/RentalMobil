@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CalendarBlank, MapPin, SteeringWheel, Star } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { inisial, rupiah, tambahHari, tanggal } from "@/lib/format";
 import { fotoGaleri } from "@/lib/fotoMobil";
@@ -22,7 +23,14 @@ const PESAN_409 = {
   SOPIR_TIDAK_TERSEDIA: "Sopir tidak tersedia pada tanggal tersebut. Pilih tanggal lain atau sewa lepas kunci.",
 };
 const hurufAwal = (s) => String(s || "").replace(/^./, (c) => c.toUpperCase());
-const bintang = (n) => "★★★★★".slice(0, Math.round(n || 0)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n || 0));
+
+// Bintang rating: terisi = fill, kosong = regular (sama dengan kartu katalog).
+function Bintang({ n }) {
+  const isi = Math.round(n || 0);
+  return [0, 1, 2, 3, 4].map((i) => (
+    <Star key={i} size={24} weight={i < isi ? "fill" : "regular"} aria-hidden="true" />
+  ));
+}
 
 function tglKembali(mulai, durasi) {
   const d = parseInt(durasi, 10);
@@ -183,7 +191,7 @@ function IsiFormPesan() {
   return (
     <>
       <Link className="kembali" href={kembaliKeHasil}>
-        ← Kembali ke katalog
+        <ArrowLeft size={16} aria-hidden="true" /> Kembali ke katalog
       </Link>
       <div className="dua-kolom">
         <section aria-label="Detail mobil">
@@ -194,7 +202,8 @@ function IsiFormPesan() {
               {jenis === "dengan_sopir" ? (
                 tipe.tarif.dengan_sopir ? (
                   <>
-                    <b>Dengan sopir:</b> {rupiah(tipe.tarif.dengan_sopir)}/hari.
+                    <SteeringWheel size={18} aria-hidden="true" className="ikon-teks" /> <b>Dengan sopir:</b>{" "}
+                    {rupiah(tipe.tarif.dengan_sopir)}/hari.
                   </>
                 ) : (
                   <b>Tidak disewakan dengan sopir.</b>
@@ -226,7 +235,14 @@ function IsiFormPesan() {
                 <tr>
                   <td>Rating</td>
                   <td>
-                    {tipe.rating_rata == null ? "Belum ada ulasan" : `★ ${String(tipe.rating_rata).replace(".", ",")}`}
+                    {tipe.rating_rata == null ? (
+                      "Belum ada ulasan"
+                    ) : (
+                      <span className="rating-ada">
+                        <Star size={16} weight="fill" aria-hidden="true" className="ikon-teks" />{" "}
+                        {String(tipe.rating_rata).replace(".", ",")}
+                      </span>
+                    )}
                   </td>
                 </tr>
               </tbody>
@@ -264,8 +280,8 @@ function IsiFormPesan() {
           {tipe.review?.length ? (
             tipe.review.map((r, i) => (
               <div className="kotak ulasan" key={i}>
-                <div className="bintang" aria-label={`${r.rating} dari 5`}>
-                  {bintang(r.rating)}
+                <div className="bintang" role="img" aria-label={`${r.rating} dari 5`}>
+                  <Bintang n={r.rating} />
                 </div>
                 <p>{r.komentar}</p>
                 <div className="penulis">
@@ -289,7 +305,9 @@ function IsiFormPesan() {
           <AlertGalat galat={galat} />
           <div className="field baris-2">
             <div>
-              <label htmlFor="tgl">Tanggal mulai</label>
+              <label htmlFor="tgl">
+                <CalendarBlank size={16} aria-hidden="true" /> Tanggal mulai
+              </label>
               <input
                 id="tgl"
                 name="tgl_mulai"
@@ -391,7 +409,9 @@ function IsiFormPesan() {
           {jenis === "dengan_sopir" && (
             <>
               <div className="field">
-                <label htmlFor="tujuan">Tujuan perjalanan</label>
+                <label htmlFor="tujuan">
+                  <MapPin size={16} aria-hidden="true" /> Tujuan perjalanan
+                </label>
                 <input
                   id="tujuan"
                   name="tujuan"
@@ -423,7 +443,10 @@ function IsiFormPesan() {
 
           {(jenis === "dengan_sopir" || metode === "diantar") && (
             <div className="field">
-              <label htmlFor="lokasi">{jenis === "dengan_sopir" ? "Lokasi jemput" : "Alamat pengantaran"}</label>
+              <label htmlFor="lokasi">
+                <MapPin size={16} aria-hidden="true" />{" "}
+                {jenis === "dengan_sopir" ? "Lokasi jemput" : "Alamat pengantaran"}
+              </label>
               <input
                 id="lokasi"
                 name="lokasi_jemput"
