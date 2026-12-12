@@ -1,9 +1,12 @@
 import { Suspense } from "react";
-import FormCari from "@/components/katalog/FormCari";
+import FormCari, { FormCariKerangka } from "@/components/katalog/FormCari";
+
+import PreloadHero from "@/components/PreloadHero";
 // Isi halaman yang sama untuk pengunjung (base "") dan pelanggan (base "/user").
 export default function KontenKatalog() {
   return (
     <>
+      <PreloadHero />
       <section className="hero banner">
         <h1>
           {"KATALOG "}
@@ -11,7 +14,7 @@ export default function KontenKatalog() {
         </h1>
       </section>
       <main className="wrap">
-        <Suspense fallback={null}>
+        <Suspense fallback={<FormCariKerangka />}>
           <FormCari />
         </Suspense>
         <p className="kecil">Tanggal mulai paling cepat besok dan paling jauh 30 hari. Durasi 1 sampai 30 hari.</p>
