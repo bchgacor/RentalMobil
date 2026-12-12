@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api, nextAman, sesi, tujuanSetelahLogin } from "@/lib/api";
 import { useKirim } from "@/lib/useKirim";
 import { AlertGalat, GalatKolom, tandai } from "@/components/ui/Galat";
+import InputSandi from "@/components/akun/InputSandi";
 
 // Form login pelanggan dan admin (POST /auth/login). Admin diarahkan ke panel admin, pelanggan ke riwayat.
 export default function FormMasuk() {
@@ -55,10 +56,9 @@ export default function FormMasuk() {
       </div>
       <div className="field">
         <label htmlFor="sandi">Kata sandi</label>
-        <input
+        <InputSandi
           id="sandi"
           name="password"
-          type="password"
           required
           autoComplete="current-password"
           {...tandai(galat, "password")}
@@ -84,12 +84,13 @@ function KirimUlangSingkat({ email }) {
     return <p className="kecil">Tautan verifikasi baru sudah dikirim ke {email}. Cek kotak masuk atau folder spam.</p>;
   }
   return (
-    <p className="kecil">
-      {galat && (
-        <span>
-          {galat.status === 429 ? "Tautan sudah dikirim 3 kali dalam satu jam. Coba lagi nanti. " : galat.message + " "}
-        </span>
-      )}
+    <div className="kecil">
+      <AlertGalat
+        galat={
+          galat &&
+          (galat.status === 429 ? { message: "Tautan sudah dikirim 3 kali dalam satu jam. Coba lagi nanti." } : galat)
+        }
+      />
       <button
         type="button"
         className="btn garis sm"
@@ -103,6 +104,6 @@ function KirimUlangSingkat({ email }) {
       >
         {sibuk ? "Mengirim..." : "Kirim ulang tautan verifikasi"}
       </button>
-    </p>
+    </div>
   );
 }
