@@ -1,19 +1,28 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import Penjaga from "@/components/sesi/Penjaga";
 import TombolKeluar from "./TombolKeluar";
+import MenuMini from "./MenuMini";
 
-// Kerangka halaman kerja admin tanpa sidebar (detail pesanan, serah terima, form tipe/unit).
+// Kerangka halaman kerja admin: topbar dan menu samping mini (detail pesanan, serah terima, form tipe/unit).
 export default function HalamanAdmin({ children }) {
   return (
     <div className="h-admin">
-      <header className="topbar">
-        <Link className="brand" href="/admin/dashboard">
-          <img src="/img/logo.png" alt="Dashboard admin" width="83" height="79" />
-        </Link>
-        <span className="peran">Admin Rental</span>
-        <TombolKeluar className="btn garis sm" />
-      </header>
-      <Penjaga akses="admin">{children}</Penjaga>
+      <div className="app app-mini">
+        <Suspense fallback={<aside className="side mini" />}>
+          <MenuMini />
+        </Suspense>
+        <div className="isi-mini">
+          <header className="topbar">
+            <Link className="brand" href="/admin/dashboard">
+              <img src="/img/logo.png" alt="Dashboard admin" width="83" height="79" />
+            </Link>
+            <span className="peran">Admin Rental</span>
+            <TombolKeluar className="btn garis sm" />
+          </header>
+          <Penjaga akses="admin">{children}</Penjaga>
+        </div>
+      </div>
     </div>
   );
 }
