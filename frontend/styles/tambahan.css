@@ -24,10 +24,10 @@
 .h-umum .kombo input[aria-expanded="true"] { border-color: #dc6e27; }
 .h-umum .kombo-panah { position: absolute; right: 13px; top: 18px; width: 7px; height: 7px; border-right: 2px solid #6b6259; border-bottom: 2px solid #6b6259; transform: rotate(45deg); pointer-events: none; transition: transform .15s; }
 .h-umum .kombo:has(input[aria-expanded="true"]) .kombo-panah { transform: translateY(3px) rotate(-135deg); border-color: #dc6e27; }
-.h-umum .kombo-daftar { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 8px); margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #e6d3c3; border-radius: 10px; box-shadow: 0 8px 24px rgba(90, 47, 20, 0.15); }
+.h-umum .kombo-daftar { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 8px); margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #e6d3c3; border-radius: 12px; box-shadow: 0 4px 12px rgba(58, 30, 15, 0.12); }
 .h-umum .kombo-item, .h-umum .kombo-kosong { padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 1.35; color: #3a1e0f; overflow-wrap: anywhere; }
 .h-umum .kombo-item { cursor: pointer; }
-.h-umum .kombo-item:hover, .h-umum .kombo-item.aktif { background: #fbe6d3; }
+.h-umum .kombo-item.aktif { background: #fbe6d3; }
 .h-umum .kombo-item.dipilih { color: #dc6e27; font-weight: 600; }
 .h-umum .kombo-kosong { color: #6b6259; }
 
@@ -37,8 +37,7 @@
 /* Unggah foto: kotak putus-putus dengan tombol pilih berwarna */
 .h-admin input[type="file"] { padding: 12px; margin: 3px 0 12px; border: 2px dashed #d9b99d; border-radius: 10px; background: #fffaf5; color: #6b6259; font-size: 13px; cursor: pointer; transition: border-color .15s, background .15s; }
 .h-admin input[type="file"]:hover { border-color: #dc6e27; background: #fdf1e6; }
-.h-admin input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 8px; background: #dc6e27; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.h-admin input[type="file"]::file-selector-button:hover { background: #c45f1c; }
+.h-admin input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 8px; background: #b9571a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Dashboard */
 .h-admin .judul-grup { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b6259; margin: 22px 0 10px; }
@@ -63,3 +62,152 @@
 .tanda-tagihan { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #fff3c4; color: #8a6d00; font-size: 12px; font-weight: 600; }
 .blok-tagihan { border: 2px solid #e0b400; background: #fff9e0; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
 .blok-tagihan b { display: block; }
+
+/* ===== Tahap 2: token dan dasar interaksi (hanya warna, opacity, transform; 150 ms) ===== */
+:root { --oranye-utama: #dc6e27; --cokelat-tua: #3a1e0f; --abu-teks: #6b6259; }
+
+.h-umum .btn, .h-admin .btn, .h-admin .side nav a {
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, opacity .15s ease, transform .15s ease;
+}
+.h-umum .btn:active, .h-admin .btn:active { transform: translateY(1px); }
+
+/* Ikon sosial footer (Phosphor, menggantikan ikon-wa.png dan ig.png): ukuran mengikuti aturan lama */
+.h-umum .footer-sosial a { color: #e8d8cc; display: block; line-height: 0; transition: color .15s ease; }
+.h-umum .footer-sosial svg { width: 50px; height: 50px; display: block; }
+@media (max-width: 800px) { .h-umum .footer-sosial svg { width: 32px; height: 32px; } }
+
+/* Logo: width/height di HTML hanya untuk menyisihkan ruang; ukuran tampil tetap dari tinggi di CSS */
+.h-admin .topbar .brand img { width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .h-umum .btn, .h-admin .btn, .h-admin .side nav a, .h-umum .footer-sosial a { transition: none; }
+  .h-umum .btn:active, .h-admin .btn:active { transform: none; }
+}
+
+/* Hover hanya di perangkat yang punya penunjuk (bukan layar sentuh) */
+@media (hover: hover) {
+  .h-umum .btn:not(.garis):not(.bahaya):hover { background: #c85f1b; }
+  .h-umum .btn.garis:hover { background: #fbe6d3; }
+  .h-umum .footer-sosial a:hover { color: #fff; }
+  .h-katalog .mobil:hover { transform: translateY(-3px); }
+  .h-umum .kombo-item:hover { background: #fbe6d3; }
+}
+
+/* ===== Tahap 3: kartu mobil katalog ===== */
+.h-katalog .mobil { transition: transform .18s ease; }
+.h-katalog .mobil .isi { display: flex; flex-direction: column; gap: 8px; }
+.h-katalog .mobil .merk { color: var(--abu-teks); font-size: 13px; line-height: 1.3; }
+.h-katalog .mobil .spek, .h-katalog .mobil .info { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.h-katalog .mobil .spek > span, .h-katalog .mobil .rating, .h-katalog .mobil .sisa, .h-katalog .mobil .tarif-label {
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.h-katalog .mobil svg { flex: none; }
+.h-katalog .mobil .rating.ada svg { color: #f2a900; }
+.h-katalog .mobil .sisa.sedikit { color: #b9571a; font-weight: 600; }
+.h-katalog .mobil .tarif-satu { grid-template-columns: 5.4em auto; column-gap: 8px; }
+.h-katalog .mobil .btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; margin-top: auto; align-self: flex-start;
+}
+@media (max-width: 480px) {
+  /* kartu sempit (HP 360px): label transmisi di atas harga supaya harga tidak terpotong */
+  .h-katalog .mobil .tarif-baris { row-gap: 6px; }
+  .h-katalog .mobil .tarif-harga { white-space: normal; } /* "/hari" boleh turun ke baris bawah, angka tidak dipotong */
+  .h-katalog .mobil .tarif-harga b { white-space: nowrap; font-size: 15px; }
+  .h-katalog .mobil .tarif-satu { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-katalog .mobil { transition: none; }
+  .h-katalog .mobil:hover { transform: none; }
+}
+
+/* ===== Tahap 4: form pemesanan ===== */
+.h-pesan label { font-size: 14px; }
+.h-pesan label > svg, .h-pesan .ikon-teks { vertical-align: -3px; margin-right: 6px; flex: none; }
+.h-pesan .hint, .h-pesan .kecil { font-size: 13px; }
+.h-pesan .alert { font-size: 14px; }
+.h-pesan .syarat { font-size: 14px; }
+.h-pesan ::placeholder { color: #6b6259; opacity: 1; }
+
+/* kontrol minimal 44px */
+.h-pesan input:not([type="checkbox"]):not([type="radio"]), .h-pesan select { min-height: 44px; }
+.h-pesan .btn { min-height: 44px; }
+.h-pesan .kembali { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+
+/* centang dan radio: kotak 20px, seluruh baris (label) bisa diklik, tinggi baris 44px */
+.h-pesan .cek { min-height: 44px; margin-bottom: 4px; }
+.h-pesan .cek input[type="checkbox"], .h-pesan .cek input[type="radio"] { width: 20px; height: 20px; flex: none; margin: 0 10px 0 0; cursor: pointer; }
+.h-pesan .cek label { flex: 1; align-self: stretch; padding: 12px 0; line-height: 1.4; cursor: pointer; font-size: 14px; }
+
+/* galat: ikon di samping teks (bukan hanya warna border) */
+.h-umum .galat-kolom, .h-admin .galat-kolom { display: flex; align-items: flex-start; gap: 6px; }
+.h-umum .galat-kolom svg, .h-admin .galat-kolom svg { flex: none; margin-top: 2px; }
+.h-umum .isi-galat, .h-admin .isi-galat { display: flex; align-items: flex-start; gap: 8px; }
+.h-umum .isi-galat svg, .h-admin .isi-galat svg { flex: none; margin-top: 1px; }
+.h-pesan input[aria-invalid="true"], .h-pesan select[aria-invalid="true"], .h-pesan textarea[aria-invalid="true"] { border-color: #c0392b; border-width: 2px; }
+
+/* rating pada ulasan dan tabel spesifikasi */
+.h-pesan .ulasan .bintang { display: flex; gap: 3px; letter-spacing: 0; }
+.h-pesan .rating-ada svg { color: #f2a900; }
+
+/* ===== Form pemesanan: keadaan memuat setinggi layar supaya footer tidak terdorong saat data datang ===== */
+.h-pesan .memuat { min-height: 100vh; }
+
+/* ===== Tahap 5: halaman akun (masuk, daftar, lupa/reset sandi) ===== */
+.kartu-akun label { font-size: 14px; }
+.kartu-akun .hint, .kartu-akun .kecil { font-size: 13px; }
+.kartu-akun .alert { font-size: 14px; }
+.kartu-akun ::placeholder { color: #6b6259; opacity: 1; }
+.kartu-akun input:not([type="checkbox"]):not([type="radio"]), .kartu-akun select { min-height: 44px; }
+.kartu-akun .btn { min-height: 44px; }
+.h-umum .tab-akun a { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+
+/* tombol lihat/sembunyikan kata sandi (komponen InputSandi), target sentuh 44x44 */
+.h-umum .sandi-bungkus { position: relative; margin: 3px 0 12px; }
+.h-umum .sandi-bungkus input { margin: 0; min-height: 44px; padding-right: 48px; }
+.h-umum .sandi-tombol {
+  position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; color: #6b6259; cursor: pointer; border-radius: 8px;
+  transition: color .15s ease;
+}
+@media (hover: hover) { .h-umum .sandi-tombol:hover { color: #3a1e0f; } }
+@media (prefers-reduced-motion: reduce) { .h-umum .sandi-tombol { transition: none; } }
+
+/* ===== Tahap 6: admin ===== */
+/* Oranye lebih gelap (#b9571a, kontras putih sekitar 4,7:1) hanya untuk menu aktif dan tombol utama */
+.h-admin .side nav a.aktif { background: #b9571a; }
+.h-admin .btn:not(.garis):not(.bahaya) { background: #b9571a; border-color: #b9571a; }
+.h-admin .side nav a, .h-admin .side .keluar a { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.h-admin .side .keluar a { justify-content: center; }
+.h-admin .btn.sm, .h-admin button.tautan, .h-admin .tabel a.tautan { display: inline-flex; align-items: center; gap: 6px; }
+.h-admin .btn.sm { min-height: 36px; }
+.h-admin svg { flex: none; }
+.h-admin .kecil, .h-admin .hint, .h-admin .stat .label, .h-admin .stat .ket, .h-admin .kartu > .ket, .h-admin .alert, .h-admin .badge { font-size: 13px; }
+.h-admin .tabel th { font-size: 13px; }
+.h-admin .tabel td { font-size: 14px; }
+@media (hover: hover) {
+  .h-admin .btn:not(.garis):not(.bahaya):hover { background: #9c4713; border-color: #9c4713; }
+  .h-admin .side nav a:hover { background: #2a2a2a; color: #fff; }
+  .h-admin .side nav a.aktif:hover { background: #b9571a; }
+}
+
+/* Penanda tabel bisa digulir ke samping: bayangan tepi muncul hanya di sisi yang masih punya isi tersembunyi */
+.h-admin .tabel-bungkus {
+  background:
+    linear-gradient(to right, #fff 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, transparent) right center / 24px 100% no-repeat local,
+    linear-gradient(to right, rgba(40, 25, 10, 0.18), transparent) left center / 10px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(40, 25, 10, 0.18), transparent) right center / 10px 100% no-repeat scroll;
+}
+
+/* Menu admin di HP berupa strip yang bisa digulir: pudar di tepi kanan menandai menu yang terpotong */
+@media (max-width: 900px) {
+  .h-admin .side nav::after {
+    content: ""; flex: none; position: sticky; right: 0; width: 28px; margin-left: -4px;
+    background: linear-gradient(to right, transparent, #1b1b1b 85%); pointer-events: none;
+  }
+}
+
+/* Tombol "Pilih berkas" dan lingkaran nomor langkah memakai #b9571a (kontras putih sekitar 4,7:1) */
+.h-admin .langkah-judul .no { background: #b9571a; }
+@media (hover: hover) { .h-admin input[type="file"]::file-selector-button:hover { background: #9c4713; } }
