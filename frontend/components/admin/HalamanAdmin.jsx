@@ -8,7 +8,7 @@ export default function HalamanAdmin({ children }) {
     <div className="h-admin">
       <header className="topbar">
         <Link className="brand" href="/admin/dashboard">
-          <img src="/img/logo.png" alt="Dashboard admin" />
+          <img src="/img/logo.png" alt="Dashboard admin" width="83" height="79" />
         </Link>
         <span className="peran">Admin Rental</span>
         <TombolKeluar className="btn garis sm" />
