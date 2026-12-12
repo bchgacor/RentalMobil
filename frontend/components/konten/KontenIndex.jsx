@@ -1,9 +1,11 @@
 import Link from "next/link";
+import PreloadHero from "@/components/PreloadHero";
 
 // Isi halaman yang sama untuk pengunjung (base "") dan pelanggan (base "/user").
 export default function KontenIndex({ base = "" }) {
   return (
     <>
+      <PreloadHero />
       <section className="hero">
         <h1>TEMAN PERJALANANMU</h1>
         <h1>
@@ -24,27 +26,27 @@ export default function KontenIndex({ base = "" }) {
         <h2>Kenapa Harus Memilih Kami?</h2>
         <div className="grid grid-3">
           <div className="kotak keunggulan">
-            <img src="/img/unggul-1.jpg" alt="" />
+            <img src="/img/unggul-1.jpg" alt="" loading="lazy" />
             <span>Pengalaman sejak 2015</span>
           </div>
           <div className="kotak keunggulan">
-            <img src="/img/unggul-2.jpg" alt="" />
+            <img src="/img/unggul-2.jpg" alt="" loading="lazy" />
             <span>Dipercaya instansi dan kampus</span>
           </div>
           <div className="kotak keunggulan">
-            <img src="/img/unggul-3.jpg" alt="" />
+            <img src="/img/unggul-3.jpg" alt="" loading="lazy" />
             <span>Legalitas jelas</span>
           </div>
           <div className="kotak keunggulan">
-            <img src="/img/unggul-4.jpg" alt="" />
+            <img src="/img/unggul-4.jpg" alt="" loading="lazy" />
             <span>Pesan mudah dari rumah</span>
           </div>
           <div className="kotak keunggulan">
-            <img src="/img/unggul-5.png" alt="" />
+            <img src="/img/unggul-5.png" alt="" loading="lazy" />
             <span>Pilihan unit lengkap</span>
           </div>
           <div className="kotak keunggulan">
-            <img src="/img/unggul-6.jpg" alt="" />
+            <img src="/img/unggul-6.jpg" alt="" loading="lazy" />
             <span>Harga transparan</span>
           </div>
         </div>
@@ -124,7 +126,7 @@ export default function KontenIndex({ base = "" }) {
         <h2 className="jarak">Dua Cara Menyewa</h2>
         <div className="grid grid-2">
           <div className="kotak kotak-gambar">
-            <img className="gambar-1" src="/img/dengan-sopir.jpg" alt="Sewa dengan sopir" />
+            <img className="gambar-1" src="/img/dengan-sopir.jpg" alt="Sewa dengan sopir" loading="lazy" />
             <div className="isi">
               <h3>Dengan Sopir</h3>
               <p className="sub">Termasuk:</p>
@@ -146,7 +148,7 @@ export default function KontenIndex({ base = "" }) {
             </div>
           </div>
           <div className="kotak kotak-gambar">
-            <img className="gambar-2" src="/img/lepas-kunci.jpg" alt="Sewa lepas kunci" />
+            <img className="gambar-2" src="/img/lepas-kunci.jpg" alt="Sewa lepas kunci" loading="lazy" />
             <div className="isi">
               <h3>Lepas Kunci</h3>
               <p className="sub">Syarat jaminan:</p>
