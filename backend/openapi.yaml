@@ -922,7 +922,7 @@ paths:
       tags:
         - Pemesanan (user)
       summary: Saran alamat (Malang Raya)
-      description: "Saran alamat Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Hanya user. Sumber utama tabel tempat (jalan dan tempat bernama dari OpenStreetMap, ODbL): nama berawalan q dulu, lalu nama yang punya kata berawalan q; nama lebih pendek lebih dulu; maksimal 5. Bila hasil lokal kurang dari 3 dan q minimal 4 karakter, Nominatim dipakai sebagai cadangan (timeout 3 detik, maksimal 1 panggilan per detik), hasil digabung tanpa duplikat dan di-cache 24 jam per q. Kegagalan cadangan tidak mengubah jawaban. Batas 30 permintaan per menit per akun."
+      description: "Saran alamat Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Hanya user. Sumber hanya tabel tempat (jalan dan tempat bernama dari OpenStreetMap, ODbL): nama berawalan q dulu, lalu nama yang punya kata berawalan q; nama lebih pendek lebih dulu; maksimal 5. Tidak ada layanan luar yang dipanggil. Batas 30 permintaan per menit per akun."
       security:
         - bearerAuth: []
       parameters:

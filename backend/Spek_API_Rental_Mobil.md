@@ -150,9 +150,9 @@ Query yang sama (opsional). **200:** detail tipe, tarif, sampai 3 foto, spesifik
 ## 6. User: pemesanan
 
 ### GET `/tempat/cari` (user)
-Saran alamat untuk isian lokasi antar-jemput di Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Sumber utama tabel `tempat` (jalan dan tempat bernama dari OpenStreetMap, ODbL; diisi dengan `tempat:ambil` dan `tempat:impor`). Urutan hasil: nama berawalan `q` dulu, lalu nama yang punya kata berawalan `q` (mis. `park` menemukan "Jatim Park"; `galung` menemukan "Jalan Galunggung"); jalan dan tempat bercampur, nama lebih pendek lebih dulu. Bila hasil lokal kurang dari 3 dan `q` (setelah dinormalisasi) minimal 4 karakter, Nominatim dipakai sebagai cadangan (timeout 3 detik, tanpa ulang, maksimal 1 panggilan per detik untuk seluruh aplikasi), hasilnya digabung dan duplikat nama dibuang. Kegagalan Nominatim tidak berpengaruh pada jawaban (hanya hasil lokal).
+Saran alamat untuk isian lokasi antar-jemput di Malang Raya (Kota Malang, Kabupaten Malang, Kota Batu). Sumber hanya tabel `tempat` (jalan dan tempat bernama dari OpenStreetMap, ODbL; diisi dengan `tempat:ambil` dan `tempat:impor`). Urutan hasil: nama berawalan `q` dulu, lalu nama yang punya kata berawalan `q` (mis. `park` menemukan "Jatim Park"; `galung` menemukan "Jalan Galunggung"); jalan dan tempat bercampur, nama lebih pendek lebih dulu. Tidak ada layanan luar yang dipanggil.
 
-Query: `q` wajib, 3 sampai 100 karakter. **200** `data`: maksimal 5 objek `{nama, alamat, lat, lon}` (bisa kosong). Hasil Nominatim di cache 24 jam per `q` (huruf kecil, tanda baca dan spasi dirapikan); kegagalan tidak di-cache. **422** `q` kosong, kurang dari 3, atau lebih dari 100 karakter. **429** lebih dari 30 permintaan per menit per akun. **503** `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal (database) sendiri gagal.
+Query: `q` wajib, 3 sampai 100 karakter. **200** `data`: maksimal 5 objek `{nama, alamat, lat, lon}` (bisa kosong). **422** `q` kosong, kurang dari 3, atau lebih dari 100 karakter. **429** lebih dari 30 permintaan per menit per akun. **503** `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal (database) sendiri gagal.
 
 ### POST `/pemesanan`
 Membuat pesanan berstatus `menunggu_pembayaran` dan transaksi Midtrans.

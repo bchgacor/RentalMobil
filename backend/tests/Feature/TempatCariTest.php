@@ -8,10 +8,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use App\Models\Tempat;
-use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
-/** GET /tempat/cari: tabel tempat sebagai sumber utama, Nominatim cadangan (selalu di-fake, tanpa jaringan sungguhan). */
+/** GET /tempat/cari: hanya dari tabel tempat; tes memastikan tidak ada panggilan HTTP keluar. */
 class TempatCariTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,16 +32,6 @@ class TempatCariTest extends TestCase
             'lat' => $lat, 'lon' => $lon, 'wilayah' => 'Kota Malang']);
     }
 
-    private function item(string $nama, float $lon, float $lat, array $address = [], ?string $display = null): array
-    {
-        return ['name' => $nama, 'display_name' => $display ?? $nama.', Malang', 'lat' => (string) $lat, 'lon' => (string) $lon, 'address' => $address];
-    }
-
-    private function nominatim(array $item): void
-    {
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response($item)]);
-    }
-
     private function user(string $peran = 'user'): Akun
     {
         return $this->akun[$peran] ??= $this->buatAkun($peran);
@@ -59,12 +48,8 @@ class TempatCariTest extends TestCase
         return $akun;
     }
 
-    /** $lepasGiliran: kosongkan slot 1 detik antarpanggilan supaya tes tidak saling menunggu. */
-    private function cari(string $q, ?Akun $akun = null, bool $lepasGiliran = true)
+    private function cari(string $q, ?Akun $akun = null)
     {
-        if ($lepasGiliran) {
-            Cache::forget('nominatim:giliran');
-        }
         $this->app['auth']->forgetGuards();
         $token = ($akun ?? $this->user())->createToken('t', [$akun?->role ?? 'user'])->plainTextToken;
 
@@ -87,12 +72,12 @@ class TempatCariTest extends TestCase
         $this->tempat('Jatim Park 1');
         $this->tempat('Jalan Galunggung', 'jalan');
         $this->tempat('Jalan Karangan'); // "anga" hanya potongan di tengah kata
-        $this->nominatim([]); // hasil lokal 1 (<3) dan q >= 4 karakter: cadangan dipanggil tapi kosong
+        Http::fake();
 
         $this->cari('park')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.nama', 'Jatim Park 1');
         $this->cari('galung')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.nama', 'Jalan Galunggung');
         $this->cari('ang')->assertOk()->assertJsonCount(0, 'data');
-        Http::assertSentCount(2); // park dan galung; q 3 karakter ("ang") tidak memicu cadangan
+        Http::assertNothingSent();
     }
 
     public function test_urutan_awalan_nama_dulu_lalu_awalan_kata_nama_pendek_lebih_dulu_dan_jalan_tempat_bercampur(): void
@@ -119,119 +104,17 @@ class TempatCariTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_hasil_lokal_sedikit_digabung_dengan_nominatim_tanpa_duplikat_dan_parameter_sesuai_config(): void
-    {
-        $this->tempat('Alun-Alun Malang', 'tempat', 'Kota Malang', -7.9827, 112.6308);
-        $this->nominatim([
-            $this->item('Alun-Alun Malang', 112.6308, -7.9827, ['city' => 'Kota Malang']), // sudah ada di lokal
-            $this->item('Alun Alun Batu', 112.5300, -7.8700, ['road' => 'Jalan Brantas', 'house_number' => '1', 'village' => 'Sisir', 'city_district' => 'Batu', 'city' => 'Kota Batu']),
-            $this->item('Surabaya', 112.75, -7.25), // di luar bbox
-        ]);
-
-        $r = $this->cari('alun alun')->assertOk();
-        $this->assertSame(['Alun-Alun Malang', 'Alun Alun Batu'], array_column($r->json('data'), 'nama'));
-        $this->assertSame('Jalan Brantas 1, Sisir, Batu, Kota Batu', $r->json('data.1.alamat'));
-
-        Http::assertSent(function ($r) {
-            parse_str(parse_url($r->url(), PHP_URL_QUERY), $q);
-            [$lonMin, $latMin, $lonMax, $latMax] = config('rental.nominatim.bbox');
-
-            return str_contains($r->url(), '/search?') && $q['q'] === 'alun alun' && $q['limit'] === '5' && $q['format'] === 'jsonv2'
-                && $q['bounded'] === '1' && $q['countrycodes'] === 'id' && $q['viewbox'] === implode(',', [$lonMin, $latMax, $lonMax, $latMin]);
-        });
-    }
-
-    public function test_nominatim_tidak_dipanggil_bila_lokal_cukup_atau_q_kurang_dari_4_karakter(): void
-    {
-        foreach ([1, 2, 3] as $i) {
-            $this->tempat("Kafe Merdeka {$i}");
-        }
-        Http::fake();
-
-        $this->cari('kafe')->assertOk()->assertJsonCount(3, 'data'); // 3 hasil lokal = cukup
-        $this->cari('xyz')->assertOk()->assertJsonCount(0, 'data'); // 3 karakter: tidak ada cadangan
-        Http::assertNothingSent();
-    }
-
-    public function test_nominatim_gagal_tidak_merusak_hasil_lokal_dan_dicatat_satu_baris(): void
-    {
-        $this->tempat('Stasiun Malang');
-        Log::spy();
-        foreach (['500' => Http::response('boom internal', 500), 'koneksi' => Http::failedConnection(), 'rusak' => Http::response(['galat' => 'bukan daftar'])] as $kasus => $balasan) {
-            Http::fake(['nominatim.openstreetmap.org/*' => $balasan]);
-            $r = $this->cari('stasiun '.$kasus)->assertOk();
-            $this->assertSame([], $r->json('data'));
-        }
-
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response('x', 500)]);
-        $r = $this->cari('stasiun')->assertOk()->assertJsonPath('data.0.nama', 'Stasiun Malang');
-        $this->assertStringNotContainsString('Nominatim', $r->getContent());
-        Log::shouldHaveReceived('warning')->with(\Mockery::on(fn ($m) => str_contains($m, 'Nominatim gagal') && str_contains($m, 'HTTP 500')))->atLeast()->once();
-    }
-
     public function test_503_hanya_bila_pencarian_lokal_gagal(): void
     {
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([$this->item('Ada', 112.63, -7.98)])]);
+        Http::fake();
         Tempat::addGlobalScope('rusak', fn () => throw new \RuntimeException('db mati rahasia'));
         try {
             $r = $this->cari('malang')->assertStatus(503)->assertJsonPath('code', 'LAYANAN_PENCARIAN_TIDAK_TERSEDIA')->assertJsonPath('status', 'gagal');
             $this->assertStringNotContainsString('rahasia', $r->getContent());
-            Http::assertNothingSent(); // Nominatim tidak dipakai menutupi galat lokal
+            Http::assertNothingSent();
         } finally {
             Tempat::clearBootedModels();
         }
-    }
-
-    public function test_hasil_nominatim_di_cache_dan_kegagalan_tidak_di_cache(): void
-    {
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::sequence()
-            ->push([$this->item('Stasiun Kota Baru', 112.6366, -7.9776)])
-            ->push('x', 500)
-            ->push([$this->item('Pulih', 112.63, -7.98)])]);
-
-        $this->cari('Stasiun  Kota Baru')->assertOk();
-        $this->cari(' stasiun kota baru ')->assertOk()->assertJsonPath('data.0.nama', 'Stasiun Kota Baru');
-        Http::assertSentCount(1);
-
-        $this->cari('pasar besar')->assertOk()->assertJsonCount(0, 'data');
-        $this->cari('pasar besar')->assertOk()->assertJsonPath('data.0.nama', 'Pulih');
-    }
-
-    public function test_user_agent_memuat_nama_aplikasi_dan_kontak_dan_ada_batas_waktu_pendek(): void
-    {
-        config(['rental.nominatim.kontak' => 'admin@contoh.test']);
-        $this->nominatim([]);
-
-        $this->cari('malang')->assertOk();
-
-        Http::assertSent(fn ($r) => str_contains($r->header('User-Agent')[0], config('app.name')) && str_contains($r->header('User-Agent')[0], 'admin@contoh.test'));
-        $this->assertSame(3, config('rental.nominatim.timeout'));
-    }
-
-    public function test_satu_permintaan_keluar_per_detik_dan_giliran_penuh_melewati_cadangan_tanpa_menunggu(): void
-    {
-        $this->tempat('Pasar Besar');
-        $this->nominatim([$this->item('Pasar Gadang', 112.63, -7.98)]);
-
-        $this->cari('pasar', null, false)->assertOk()->assertJsonCount(2, 'data');
-        $mulai = microtime(true);
-        $this->cari('pasar lain', $this->user(), false)->assertOk()->assertJsonCount(0, 'data'); // slot terpakai: cadangan dilewati
-        $this->assertLessThan(0.5, microtime(true) - $mulai);
-        Http::assertSentCount(1);
-
-        Cache::forget('nominatim:giliran'); // simulasi lewat 1 detik
-        $this->cari('pasar lain', null, false)->assertOk()->assertJsonCount(1, 'data');
-        Http::assertSentCount(2);
-    }
-
-    public function test_pencatatan_waktu_level_debug(): void
-    {
-        $this->nominatim([]);
-        Log::spy();
-
-        $this->cari('malang')->assertOk();
-
-        Log::shouldHaveReceived('debug')->with('Pencarian alamat', \Mockery::on(fn ($c) => isset($c['total_ms'], $c['lokal_ms'], $c['tunggu_ms'], $c['nominatim_ms'])))->once();
     }
 
     public function test_q_hanya_tanda_baca_tidak_mencocokkan_semuanya(): void
@@ -244,7 +127,7 @@ class TempatCariTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_q_terlalu_pendek_atau_hilang_ditolak_tanpa_memanggil_nominatim(): void
+    public function test_q_terlalu_pendek_atau_hilang_ditolak_tanpa_memanggil_layanan_luar(): void
     {
         Http::fake();
 
@@ -265,7 +148,7 @@ class TempatCariTest extends TestCase
 
     public function test_batas_30_per_menit_per_akun_dengan_respons_429_seragam(): void
     {
-        $this->nominatim([]);
+        Http::fake();
         $a = $this->user();
         for ($i = 0; $i < 30; $i++) {
             $this->cari('malang', $a)->assertOk();

@@ -107,7 +107,7 @@ Perintah ini menolak jalan di production, dan hanya mau jalan di database yang n
 
 ## Saran alamat
 
-`GET /api/v1/tempat/cari?q=...` (khusus user login) mencari di tabel `tempat` (nama jalan dan tempat bernama di Kota Malang, Kabupaten Malang, dan Kota Batu) dengan awalan nama atau awalan kata ("galung" menemukan "Jalan Galunggung", "park" menemukan "Jatim Park"). Hanya bila hasil lokal kurang dari 3 dan `q` minimal 4 karakter, [Nominatim](https://nominatim.openstreetmap.org) dipanggil sebagai cadangan (timeout 3 detik, tanpa ulang, maksimal 1 permintaan per detik untuk seluruh aplikasi; bila gagal, hasil lokal tetap dikirim). 503 `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal sendiri gagal. Batasnya 30 permintaan per menit per akun. Lama tiap pencarian dicatat di log pada level debug (`Pencarian alamat`: `lokal_ms`, `tunggu_ms`, `nominatim_ms`, `total_ms`).
+`GET /api/v1/tempat/cari?q=...` (khusus user login) mencari di tabel `tempat` (nama jalan dan tempat bernama di Kota Malang, Kabupaten Malang, dan Kota Batu) dengan awalan nama atau awalan kata ("galung" menemukan "Jalan Galunggung", "park" menemukan "Jatim Park"). Tidak ada layanan luar yang dipanggil saat mencari; data tempat berasal dari OpenStreetMap (© para kontributor OpenStreetMap, ODbL). 503 `LAYANAN_PENCARIAN_TIDAK_TERSEDIA` hanya bila pencarian lokal sendiri gagal. Batasnya 30 permintaan per menit per akun.
 
 Mengisi data (sekali, lalu saat perlu disegarkan):
 
@@ -119,7 +119,7 @@ php artisan tempat:impor   # kosongkan tabel tempat lalu isi dari berkas; aman d
 
 `tempat:ambil` bekerja per langkah (wilayah x jalan/tempat, 6 langkah) dengan jeda 10 detik (`--jeda`) dan, bila server sibuk (429/502/503/504), mencoba lagi 3 kali dengan tunggu 15, 30, 60 detik (`--backoff`). Hasil tiap langkah disimpan di `storage/app/tempat-ambil`; bila gagal di tengah, jalankan perintah yang sama untuk melanjutkan tanpa mengulang langkah yang selesai. `--ulang` menghapus hasil sementara dan mulai dari awal. Berkas `tempat.json.gz` hanya ditulis (dan berkas lama baru ditimpa) bila semua langkah berhasil. Bila server publik penuh, isi `OVERPASS_URL` dengan server cadangan, mis. `https://overpass.private.coffee/api/interpreter`.
 
-`tempat:impor` juga dijalankan oleh seeder (`php artisan db:seed`, `demo:reset`) bila berkasnya ada, jadi data kembali setelah reset. Sebelum `tempat:impor`, jalankan `php artisan migrate`. Variabel `.env`: `OVERPASS_URL` (hanya untuk `tempat:ambil`), `NOMINATIM_URL`, `NOMINATIM_KONTAK` (email atau URL kontak, bukan rahasia; dikirim di User-Agent), `NOMINATIM_TIMEOUT` dan `NOMINATIM_CONNECT_TIMEOUT` (detik, bawaan 3 dan 2). Batas wilayah dan ID relasi ada di `config/rental.php`.
+`tempat:impor` juga dijalankan oleh seeder (`php artisan db:seed`, `demo:reset`) bila berkasnya ada, jadi data kembali setelah reset. Sebelum `tempat:impor`, jalankan `php artisan migrate`. Variabel `.env`: `OVERPASS_URL` (hanya untuk `tempat:ambil`). Batas wilayah dan ID relasi ada di `config/rental.php`.
 
 **Atribusi data:** (c) para kontributor OpenStreetMap, lisensi [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). Data diambil lewat Overpass API. Tampilan yang memakai data ini harus mencantumkan "(c) OpenStreetMap contributors", dan turunan basis datanya tetap berlisensi ODbL.
 
