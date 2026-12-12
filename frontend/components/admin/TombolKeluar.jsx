@@ -4,11 +4,12 @@ import { SignOut } from "@phosphor-icons/react";
 import { useSesi } from "@/components/sesi/SesiProvider";
 
 // Tombol Keluar admin: memanggil POST /auth/logout lalu kembali ke halaman login.
-export default function TombolKeluar({ className }) {
+export default function TombolKeluar({ className, ...sisa }) {
   const { keluar } = useSesi();
   return (
     <a
       className={className}
+      {...sisa}
       href="/masuk"
       onClick={(e) => {
         e.preventDefault();
