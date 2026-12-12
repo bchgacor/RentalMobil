@@ -67,6 +67,9 @@ export default function DaftarMobil() {
         <Link href="/admin/kelola-mobil/tipe/baru" className="btn">
           Tambah tipe
         </Link>
+        <Link href="/admin/kelola-mobil/sampah" className="btn garis">
+          Tempat sampah
+        </Link>
       </div>
       <section className="kartu">
         <h2>Tipe mobil</h2>
